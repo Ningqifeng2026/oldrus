@@ -1,0 +1,109 @@
+slot	ending	rule	primary	source
+Case=Nom|Number=Sing|Gender=Masc|Definite=Ind	ъ		1	WIKT-ORV
+Case=Nom|Number=Sing|Gender=Neut|Definite=Ind	о		1	WIKT-ORV
+Case=Nom|Number=Sing|Gender=Fem|Definite=Ind	а		1	WIKT-ORV
+Case=Nom|Number=Dual|Gender=Masc|Definite=Ind	а		1	WIKT-ORV
+Case=Nom|Number=Dual|Gender=Neut|Definite=Ind	ѣ	velar2	1	WIKT-ORV
+Case=Nom|Number=Dual|Gender=Fem|Definite=Ind	ѣ	velar2	1	WIKT-ORV
+Case=Nom|Number=Plur|Gender=Masc|Definite=Ind	и	velar2	1	WIKT-ORV
+Case=Nom|Number=Plur|Gender=Neut|Definite=Ind	а		1	WIKT-ORV
+Case=Nom|Number=Plur|Gender=Fem|Definite=Ind	ы		1	WIKT-ORV
+Case=Gen|Number=Sing|Gender=Masc|Definite=Ind	а		1	WIKT-ORV
+Case=Gen|Number=Sing|Gender=Neut|Definite=Ind	а		1	WIKT-ORV
+Case=Gen|Number=Sing|Gender=Fem|Definite=Ind	ы		1	WIKT-ORV
+Case=Gen|Number=Dual|Gender=Masc|Definite=Ind	у		1	WIKT-ORV
+Case=Gen|Number=Dual|Gender=Neut|Definite=Ind	у		1	WIKT-ORV
+Case=Gen|Number=Dual|Gender=Fem|Definite=Ind	у		1	WIKT-ORV
+Case=Gen|Number=Plur|Gender=Masc|Definite=Ind	ъ		1	WIKT-ORV
+Case=Gen|Number=Plur|Gender=Neut|Definite=Ind	ъ		1	WIKT-ORV
+Case=Gen|Number=Plur|Gender=Fem|Definite=Ind	ъ		1	WIKT-ORV
+Case=Dat|Number=Sing|Gender=Masc|Definite=Ind	у		1	WIKT-ORV
+Case=Dat|Number=Sing|Gender=Neut|Definite=Ind	у		1	WIKT-ORV
+Case=Dat|Number=Sing|Gender=Fem|Definite=Ind	ѣ	velar2	1	WIKT-ORV
+Case=Dat|Number=Dual|Gender=Masc|Definite=Ind	ома		1	WIKT-ORV
+Case=Dat|Number=Dual|Gender=Neut|Definite=Ind	ома		1	WIKT-ORV
+Case=Dat|Number=Dual|Gender=Fem|Definite=Ind	ама		1	WIKT-ORV
+Case=Dat|Number=Plur|Gender=Masc|Definite=Ind	омъ		1	WIKT-ORV
+Case=Dat|Number=Plur|Gender=Neut|Definite=Ind	омъ		1	WIKT-ORV
+Case=Dat|Number=Plur|Gender=Fem|Definite=Ind	амъ		1	WIKT-ORV
+Case=Acc|Number=Sing|Gender=Masc|Definite=Ind	ъ		1	WIKT-ORV
+Case=Acc|Number=Sing|Gender=Neut|Definite=Ind	о		1	WIKT-ORV
+Case=Acc|Number=Sing|Gender=Fem|Definite=Ind	у		1	WIKT-ORV
+Case=Acc|Number=Dual|Gender=Masc|Definite=Ind	а		1	WIKT-ORV
+Case=Acc|Number=Dual|Gender=Neut|Definite=Ind	ѣ	velar2	1	WIKT-ORV
+Case=Acc|Number=Dual|Gender=Fem|Definite=Ind	ѣ	velar2	1	WIKT-ORV
+Case=Acc|Number=Plur|Gender=Masc|Definite=Ind	и	velar2	1	WIKT-ORV
+Case=Acc|Number=Plur|Gender=Neut|Definite=Ind	а		1	WIKT-ORV
+Case=Acc|Number=Plur|Gender=Fem|Definite=Ind	ы		1	WIKT-ORV
+Case=Ins|Number=Sing|Gender=Masc|Definite=Ind	ъмь		1	WIKT-ORV
+Case=Ins|Number=Sing|Gender=Neut|Definite=Ind	ъмь		1	WIKT-ORV
+Case=Ins|Number=Sing|Gender=Fem|Definite=Ind	ою		1	WIKT-ORV
+Case=Ins|Number=Dual|Gender=Masc|Definite=Ind	ома		1	WIKT-ORV
+Case=Ins|Number=Dual|Gender=Neut|Definite=Ind	ома		1	WIKT-ORV
+Case=Ins|Number=Dual|Gender=Fem|Definite=Ind	ама		1	WIKT-ORV
+Case=Ins|Number=Plur|Gender=Masc|Definite=Ind	ы		1	WIKT-ORV
+Case=Ins|Number=Plur|Gender=Neut|Definite=Ind	ы		1	WIKT-ORV
+Case=Ins|Number=Plur|Gender=Fem|Definite=Ind	ами		1	WIKT-ORV
+Case=Loc|Number=Sing|Gender=Masc|Definite=Ind	ѣ	velar2	1	WIKT-ORV
+Case=Loc|Number=Sing|Gender=Neut|Definite=Ind	ѣ	velar2	1	WIKT-ORV
+Case=Loc|Number=Sing|Gender=Fem|Definite=Ind	ѣ	velar2	1	WIKT-ORV
+Case=Loc|Number=Dual|Gender=Masc|Definite=Ind	у		1	WIKT-ORV
+Case=Loc|Number=Dual|Gender=Neut|Definite=Ind	у		1	WIKT-ORV
+Case=Loc|Number=Dual|Gender=Fem|Definite=Ind	у		1	WIKT-ORV
+Case=Loc|Number=Plur|Gender=Masc|Definite=Ind	ѣхъ	velar2	1	WIKT-ORV
+Case=Loc|Number=Plur|Gender=Neut|Definite=Ind	ѣхъ	velar2	1	WIKT-ORV
+Case=Loc|Number=Plur|Gender=Fem|Definite=Ind	ахъ		1	WIKT-ORV
+Case=Nom|Number=Sing|Gender=Masc|Definite=Def	ыи		1	WIKT-ORV
+Case=Nom|Number=Sing|Gender=Neut|Definite=Def	ое		1	WIKT-ORV
+Case=Nom|Number=Sing|Gender=Fem|Definite=Def	ая		1	WIKT-ORV
+Case=Nom|Number=Dual|Gender=Masc|Definite=Def	ая		1	WIKT-ORV
+Case=Nom|Number=Dual|Gender=Neut|Definite=Def	ѣи	velar2	1	WIKT-ORV
+Case=Nom|Number=Dual|Gender=Fem|Definite=Def	ѣи	velar2	1	WIKT-ORV
+Case=Nom|Number=Plur|Gender=Masc|Definite=Def	ии	velar2	1	WIKT-ORV
+Case=Nom|Number=Plur|Gender=Neut|Definite=Def	ая		1	WIKT-ORV
+Case=Nom|Number=Plur|Gender=Fem|Definite=Def	ыѣ		1	WIKT-ORV
+Case=Gen|Number=Sing|Gender=Masc|Definite=Def	ого		1	WIKT-ORV
+Case=Gen|Number=Sing|Gender=Neut|Definite=Def	ого		1	WIKT-ORV
+Case=Gen|Number=Sing|Gender=Fem|Definite=Def	ыѣ		1	WIKT-ORV
+Case=Gen|Number=Dual|Gender=Masc|Definite=Def	ую		1	WIKT-ORV
+Case=Gen|Number=Dual|Gender=Neut|Definite=Def	ую		1	WIKT-ORV
+Case=Gen|Number=Dual|Gender=Fem|Definite=Def	ую		1	WIKT-ORV
+Case=Gen|Number=Plur|Gender=Masc|Definite=Def	ыихъ		1	WIKT-ORV
+Case=Gen|Number=Plur|Gender=Neut|Definite=Def	ыихъ		1	WIKT-ORV
+Case=Gen|Number=Plur|Gender=Fem|Definite=Def	ыихъ		1	WIKT-ORV
+Case=Dat|Number=Sing|Gender=Masc|Definite=Def	ому		1	WIKT-ORV
+Case=Dat|Number=Sing|Gender=Neut|Definite=Def	ому		1	WIKT-ORV
+Case=Dat|Number=Sing|Gender=Fem|Definite=Def	ои		1	WIKT-ORV
+Case=Dat|Number=Dual|Gender=Masc|Definite=Def	ыима		1	WIKT-ORV
+Case=Dat|Number=Dual|Gender=Neut|Definite=Def	ыима		1	WIKT-ORV
+Case=Dat|Number=Dual|Gender=Fem|Definite=Def	ыима		1	WIKT-ORV
+Case=Dat|Number=Plur|Gender=Masc|Definite=Def	ыимъ		1	WIKT-ORV
+Case=Dat|Number=Plur|Gender=Neut|Definite=Def	ыимъ		1	WIKT-ORV
+Case=Dat|Number=Plur|Gender=Fem|Definite=Def	ыимъ		1	WIKT-ORV
+Case=Acc|Number=Sing|Gender=Masc|Definite=Def	ыи		1	WIKT-ORV
+Case=Acc|Number=Sing|Gender=Neut|Definite=Def	ое		1	WIKT-ORV
+Case=Acc|Number=Sing|Gender=Fem|Definite=Def	ую		1	WIKT-ORV
+Case=Acc|Number=Dual|Gender=Masc|Definite=Def	ая		1	WIKT-ORV
+Case=Acc|Number=Dual|Gender=Neut|Definite=Def	ѣи	velar2	1	WIKT-ORV
+Case=Acc|Number=Dual|Gender=Fem|Definite=Def	ѣи	velar2	1	WIKT-ORV
+Case=Acc|Number=Plur|Gender=Masc|Definite=Def	ыѣ		1	WIKT-ORV
+Case=Acc|Number=Plur|Gender=Neut|Definite=Def	ая		1	WIKT-ORV
+Case=Acc|Number=Plur|Gender=Fem|Definite=Def	ыѣ		1	WIKT-ORV
+Case=Ins|Number=Sing|Gender=Masc|Definite=Def	ыимь		1	WIKT-ORV
+Case=Ins|Number=Sing|Gender=Neut|Definite=Def	ыимь		1	WIKT-ORV
+Case=Ins|Number=Sing|Gender=Fem|Definite=Def	ою		1	WIKT-ORV
+Case=Ins|Number=Dual|Gender=Masc|Definite=Def	ыима		1	WIKT-ORV
+Case=Ins|Number=Dual|Gender=Neut|Definite=Def	ыима		1	WIKT-ORV
+Case=Ins|Number=Dual|Gender=Fem|Definite=Def	ыима		1	WIKT-ORV
+Case=Ins|Number=Plur|Gender=Masc|Definite=Def	ыими		1	WIKT-ORV
+Case=Ins|Number=Plur|Gender=Neut|Definite=Def	ыими		1	WIKT-ORV
+Case=Ins|Number=Plur|Gender=Fem|Definite=Def	ыими		1	WIKT-ORV
+Case=Loc|Number=Sing|Gender=Masc|Definite=Def	омь		1	WIKT-ORV
+Case=Loc|Number=Sing|Gender=Neut|Definite=Def	омь		1	WIKT-ORV
+Case=Loc|Number=Sing|Gender=Fem|Definite=Def	ои		1	WIKT-ORV
+Case=Loc|Number=Dual|Gender=Masc|Definite=Def	ую		1	WIKT-ORV
+Case=Loc|Number=Dual|Gender=Neut|Definite=Def	ую		1	WIKT-ORV
+Case=Loc|Number=Dual|Gender=Fem|Definite=Def	ую		1	WIKT-ORV
+Case=Loc|Number=Plur|Gender=Masc|Definite=Def	ыихъ		1	WIKT-ORV
+Case=Loc|Number=Plur|Gender=Neut|Definite=Def	ыихъ		1	WIKT-ORV
+Case=Loc|Number=Plur|Gender=Fem|Definite=Def	ыихъ		1	WIKT-ORV

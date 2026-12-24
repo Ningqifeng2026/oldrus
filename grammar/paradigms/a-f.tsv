@@ -1,0 +1,22 @@
+slot	ending	rule	primary	source
+Case=Nom|Number=Sing	а		1	WIKT-ORV
+Case=Nom|Number=Dual	ѣ	velar2	1	WIKT-ORV
+Case=Nom|Number=Plur	ы		1	WIKT-ORV
+Case=Gen|Number=Sing	ы		1	WIKT-ORV
+Case=Gen|Number=Dual	у		1	WIKT-ORV
+Case=Gen|Number=Plur	ъ		1	WIKT-ORV
+Case=Dat|Number=Sing	ѣ	velar2	1	WIKT-ORV
+Case=Dat|Number=Dual	ама		1	WIKT-ORV
+Case=Dat|Number=Plur	амъ		1	WIKT-ORV
+Case=Acc|Number=Sing	у		1	WIKT-ORV
+Case=Acc|Number=Dual	ѣ	velar2	1	WIKT-ORV
+Case=Acc|Number=Plur	ы		1	WIKT-ORV
+Case=Ins|Number=Sing	ою		1	WIKT-ORV
+Case=Ins|Number=Dual	ама		1	WIKT-ORV
+Case=Ins|Number=Plur	ами		1	WIKT-ORV
+Case=Loc|Number=Sing	ѣ	velar2	1	WIKT-ORV
+Case=Loc|Number=Dual	у		1	WIKT-ORV
+Case=Loc|Number=Plur	ахъ		1	WIKT-ORV
+Case=Voc|Number=Sing	о		1	WIKT-ORV
+Case=Voc|Number=Dual	ѣ	velar2	1	WIKT-ORV
+Case=Voc|Number=Plur	ы		1	WIKT-ORV

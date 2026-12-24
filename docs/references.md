@@ -32,6 +32,24 @@ on 2026-12-23 unless noted.
   ed. — Berlin: Mouton de Gruyter, 2001. — OCS only; used for contrasts
   where Old Russian differs from OCS, never as an Old Russian source.
 
+## Paradigm-table extraction source (secondary)
+
+- **[WIKT-ORV]** English Wiktionary, *Old East Slavic* entries and their
+  inflection templates (`Template:orv-decl-noun-*`, `Template:orv-decl-adj*`,
+  `Template:orv-decl-pron*`, …). <https://en.wiktionary.org/> — text is
+  licensed CC BY-SA 4.0 (checked 2026-12-23). The M1 files
+  `grammar/paradigms/*.tsv`, `grammar/pronouns.tsv` and the rows marked
+  `WIKT-ORV` in `grammar/lemmas.tsv` were extracted on 2026-12-23 from the
+  *rendered* declension tables of the Old East Slavic entries, through the
+  MediaWiki API, by a one-off developer script that is **not** part of the
+  package (the engine never accesses the network). Wiktionary is a
+  community-edited secondary source: forms should be cross-checked against
+  the grammars above before scholarly citation. Templates were the only
+  practical per-slot source found; see `docs/research/prior-art.md`.
+  Lemmas whose class is marked `IVANOV-1990` in `lemmas.tsv` were **not**
+  individually found in a Wiktionary template at extraction time and carry a
+  regular class assignment only.
+
 ## Yer fall (Havlík's law)
 
 - **[HAVLIK]** † Havlík A. (1889) — origin of the law; exact bibliographic

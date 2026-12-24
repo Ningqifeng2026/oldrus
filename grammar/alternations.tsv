@@ -1,0 +1,6 @@
+rule_id	operator	pattern	description	source
+velar1	velar1	к→ч, г→ж, х→ш, ц→ч, з→ж	First palatalisation / jotation of the stem-final consonant: o-stem Voc.Sg in -е (вълкъ > вълче), jo-stem Voc.Sg (отьць > отьче, князь > княже)	WIKT-ORV
+velar2	velar2	к→ц, г→з, х→ш	Palatalisation of stem-final velars before front-vowel endings (Nom.Pl, Loc.Sg, Loc.Pl of o-stems; a-stem Dat/Loc; adjectives): вълци, вълцѣ, руцѣ	WIKT-ORV
+jo_other	jo_other	я→а, ю→у (final not л, н, р)	Spelling after hush consonants, ц and з: jo-stem endings in я/ю are written а/у (конь Gen.Sg коня, but отьць Dat.Sg отьцу)	WIKT-ORV
+jo_voc	jo_voc	л/н/р→ю; ж/ш/ч/щ→у; ц→ч+е, з→ж+е, к/г/х→ч/ж/ш+е	Vocative singular of jo-stems: коню, кораблю, мужу, отьче, княже	WIKT-ORV
+ja_hush	ja_hush	я→а, ю→у (final in ж, ш, ч, щ, ц)	Orthographic rule in ja-stems after hush consonants and ц: душа (stem душ + я), душамъ (я→а), свѣчу (ю→у)	WIKT-ORV
