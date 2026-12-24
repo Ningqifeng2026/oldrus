@@ -1,6 +1,6 @@
 # oldrus — design record
 
-- Status: **M0** (skeleton), `oldrus` 0.0.1, 2026-12-23
+- Status: **M1** (nominal engine), `oldrus` 0.1.0, 2026-12-23; M0 (skeleton) 0.0.1 done 2026-12-23
 - Related: [`research/prior-art.md`](research/prior-art.md), [`references.md`](references.md)
 - This is a living document; each milestone updates the relevant sections.
 
@@ -55,25 +55,31 @@ Positioning:
 
 ## 3. Orthographic conventions
 
-- **Canonical alphabet**: Cyrillic lowercase; special letters preserved:
-  `ѣ ъ ь ѧ ѫ ѩ ѭ ѿ` (plus ordinary vowels/consonants; no titlo, no
-  abbreviations, no `ѳ/ѵ` in the core lexicon).
-- **Unicode**: NFC everywhere; no Latin homoglyphs; combination acute
-  `U+0301` only as stress marking.
+- **Canonical alphabet** (as implemented in `orthography.ALPHABET`): lowercase
+  Cyrillic `а б в г д е ж з и к л м н о п р с т у ф х ц ч ш щ ъ ы ь ѣ ю я`
+  — i.e. the early layer keeps yers and `ѣ`, while the historical vowel
+  letters of the sources are transcribed to their conventional East Slavic
+  equivalents (`ѧ/ѩ/ꙗ → я`, `ѫ → у`, `ꙑ → ы`, `оу → у`, `і/ї → и`). No
+  capitals, no stress marks, no `ѳ/ѵ`, no titlo, no Latin homoglyphs.
+- **Unicode**: NFC everywhere; combining acute `U+0301` only as optional
+  input stress marking (never stored in a table form).
 - **Two phonological layers**:
   - `early` (M1, default): yers written as in early manuscripts
     (`вълкъ`, `дьнь`, `отьць`).
   - `late` (M4): Havlík's law applied — weak yers dropped, strong `ъ → о`,
     `ь → е` (`волк`, `день`, `отець/отец` — exact outputs fixed by the
     formal model and cited). Selected with `layer="late"`.
-- **Stress**: generated citation forms are unaccented. Optional `stress`
-  field = 1-based code-point index of the stressed vowel in the NFC form
-  (same convention as `yasno-corpus` `lexicon.tsv`). No stress is invented.
-- **Normalisation for analysis (lossy, documented)**: input is lower-cased
-  and NFC-normalised; an explicit mapping table (`orthography.py`) folds
-  common scribal variants (`оу→оу`, `ꙗ→ѧ` where appropriate, `і/и`, `ъ/ь`
-  confusions are **not** folded) and the applied mappings are reported in
-  analysis output. Normalisation is data, with sources, and tested.
+- **Stress**: generated citation forms are unaccented; `stress_index(text)`
+  returns the 1-based index of a stressed vowel (a base character followed
+  by `U+0301`) — the same convention as `yasno-corpus` `lexicon.tsv`.
+  Analysis strips stress marks (reported as a fold). No stress is invented.
+- **Normalisation for analysis (lossy, documented, implemented in
+  `orthography.normalize`)**: input is NFC-normalised, stress marks stripped,
+  trimmed, lower-cased, then folded in this order: `оу→у` (digraph), `ꙗ→я`,
+  `ѧ→я`, `ѩ→я`, `ѭ→ю`, `ѫ→у`, `ꙑ→ы`, `і→и`, `ї→и`, `ѥ→е`. Each applied
+  fold is reported per analysis (`Normalized.folds`, CLI note `word -> form
+  (...)`). Yer confusions (`ъ/ь`) are **not** folded; variant letters in the
+  tables are never used. Normalisation is data, with sources, and tested.
 - **Lemma spelling** in the lexicon is the early-layer citation form
   (nom. sg. / infinitive). UD treebanks use their own normalisation; the
   evaluation layer (M3) maps lemmas through an explicit, documented table
@@ -81,14 +87,15 @@ Positioning:
 
 ## 4. Feature model (UD-aligned)
 
-Implemented in `src/oldrus/features.py` (M0). Values follow UD FEATS where a
-counterpart exists, so output maps 1:1 onto gold annotations:
+Implemented in `src/oldrus/features.py` (M0, extended M1). Values follow UD
+FEATS where a counterpart exists, so output maps 1:1 onto gold annotations:
 
 | UD key | Values | Note |
 | --- | --- | --- |
 | `Case` | `Nom Acc Gen Dat Ins Loc Voc` | Voc for masculine o-stems; Loc for `-ѣ/-у` types |
 | `Number` | `Sing Dual Plur` | Dual is obligatory in Old Russian paradigms |
 | `Gender` | `Masc Fem Neut` | |
+| `Definite` | `Ind Def` | added M1: nominal (short) vs pronominal (long) adjective; also distinguishes the adjectival rows of `онъ` |
 | `Person` | `1 2 3` | verbs, pronouns |
 | `Tense` | `Pres Past Aor Impf Perf Plup` | `Past` for the l-participle; `Aor`/`Impf` simple pasts |
 | `Mood` | `Ind Imp` | conditional is `Cnd`-like via auxiliary; postponed |
@@ -97,64 +104,101 @@ counterpart exists, so output maps 1:1 onto gold annotations:
 | `VerbForm` | `Fin Inf Part Conv` | `Conv` only if a converb is added |
 | `Degree` | `Pos Cmp Sup` | adjectives/adverbs; comparatives in M1 |
 
-POS is a separate field on the lemma record (planned `oldrus.lexicon` in M1),
-with a documented mapping to UD UPOS. `Morph.to_ud()` omits unset features.
-Deviations from UD (e.g. how UD treats the l-participle) are documented in
-the M3 evaluation report, not glossed over.
+`Morph` also carries `to_slot()` / `from_slot()` for grammar-table slot
+strings and a partial-match helper. POS is a separate field on the lemma
+record (`oldrus.lexicon.Entry.pos`), with values `NOUN ADJ PRON NUM` in M1
+(verbs join in M2) and a documented mapping to UD UPOS in M3.
+`Morph.to_ud()` omits unset features. Deviations from UD (e.g. how UD treats
+the l-participle) are documented in the M3 evaluation report, not glossed
+over.
 
 ## 5. Executable grammar format
 
-Planned layout (M1; see `grammar/README.md`):
+Implemented in M1; exact columns, semantics and validation are documented in
+[`../grammar/README.md`](../grammar/README.md). Layout:
 
 - `grammar/lemmas.tsv` — one row per lexeme:
   `lemma  pos  paradigm  gender  aspect  gloss_en  gloss_zh  source  notes`
+  (`gender` is filled for NOUN only; `aspect` reserved for M2; `paradigm` is
+  `pron` for table-declined pronouns/numerals).
 - `grammar/paradigms/<class>.tsv` — one row per slot:
-  `slot  ending  rule  source`
-  where `slot` is a UD-style feature string (`Case=Nom|Number=Sing`) and
-  `rule` names an optional stem alternation from `alternations.tsv`.
-- `grammar/alternations.tsv` — `rule_id  operator  from  to  condition  source`.
+  `slot  ending  rule  primary  source`
+  where `slot` is a UD-style feature string (`Case=Nom|Number=Sing`,
+  adjectives `Case=Nom|Number=Sing|Gender=Masc|Definite=Ind`), `rule` names an
+  optional stem alternation from `alternations.tsv`, and `primary` marks the
+  canonical row of a slot (`0` = attested secondary variant).
+- `grammar/pronouns.tsv` — explicit forms for closed classes:
+  `lemma  pos  slot  form  primary  source`.
+- `grammar/alternations.tsv` — `rule_id  operator  pattern  description  source`.
+  M1 has five rule ids, each implemented as operator `(stem, ending) -> (stem,
+  ending)` in `src/oldrus/phonology.py` with a provenance docstring: `velar1`,
+  `velar2`, `jo_other`, `jo_voc`, `ja_hush`; the empty `rule` cell is identity.
 
-Design rules:
+Design rules (status in M1):
 
-1. **Every row cites** a key from `docs/references.md`; tests reject unknown
-   or empty sources.
-2. **Paradigm = stem class + ending set + ordered rules.** The Python side
-   implements the rule operators (e.g. `velar_palatalization`, `jotation`)
-   with a docstring citation each; the data side says *which* lexemes take
-   *which* endings.
+1. **Every row cites** a key from `docs/references.md`; the loader rejects
+   unknown or empty source keys, and a test checks every key used is documented
+   (`SOURCE_KEYS = {WIKT-ORV, IVANOV-1990, ZALIZNYAK-2004}`; the first two are
+   used in M1). ✅
+2. **Paradigm = stem class + ending set + conditional operators.** The Python
+   side implements the operators with a docstring citation each; the data side
+   says *which* lexemes take *which* endings. ✅
 3. **One generation result**: generation has no randomness and no ranking.
-   Analysis may return several candidates (syncretism, e.g. Nom.sg = Acc.sg
-   of o-stems) and must list them all; no probabilistic ranking until a
-   backed-off model has something real to rank on.
-4. **Round-trip invariant** (property test, M1): for every generated form,
-   `analyze(form)` contains the (lemma, features) that produced it.
-5. **Completeness test**: every paradigm × legal slot is reachable; missing
-   cells are explicit (`—` + note), never silently absent.
-6. **Stress** is optional and stored separately (never as an implicit
-   property of a spelling).
+   Analysis returns every candidate (syncretism, e.g. `вълкъ` = Nom.Sg/Acc.Sg/
+   Gen.Pl) with provenance; no probabilistic ranking. ✅
+4. **Round-trip invariant** (property test): for every generated form,
+   `analyze(form)` contains the (lemma, features, form, primary, source, rule)
+   tuple that produced it. ✅ — exercised over all 7 459 generated forms.
+5. **Completeness test**: every paradigm slot is reachable exactly as the
+   table declares, each slot has exactly one primary row, and a paradigm is
+   loaded only if its base row regenerates every lemma's dictionary form. ✅
+   (M1 tables cover 7 cases × 3 numbers; vocative exists where the source
+   paradigm gives it.)
+6. **Stress** is optional and never stored in a form (M1: `stress_index` only
+   reads learner input). ✅
+7. **Yer deletion inside the stem is M4**; M1 keeps a fixed stem and excludes
+   lemmas such as `пѣвець` whose obliques drop a weak yer. Documented as a
+   known limit, not hidden.
 
-## 6. Public API and CLI (planned)
+M1 data outcome: 16 paradigm files (14 nominal + 2 adjectival), 513 paradigm
+rows, 741 pronoun/numeral rows, 242 lemmas (206 NOUN, 21 ADJ, 11 PRON, 4 NUM),
+7 459 generated forms (3 067 distinct surface forms). All 64 Wiktionary-sourced
+noun/adjective lemmas (1 692 slots) were cross-checked against the rendered
+Wiktionary tables during data preparation with 0 mismatches (dev script, not
+shipped); the remaining lemmas carry the regular-class source `IVANOV-1990`.
+
+## 6. Public API and CLI (implemented in M1)
 
 ```python
-from oldrus import analyze, generate, Morph, Case, Number
+from oldrus import analyze, generate, generate_all, Morph, Case, Number
 
 generate("вълкъ", Morph(case=Case.LOC, number=Number.SING))   # "вълцѣ"
-analyze("вълцѣ")   # [Analysis(lemma="вълкъ", pos="N", features=Morph(...), source=...), ...]
+generate("вълкъ", case=Case.LOC, number=Number.SING)           # "вълцѣ" (keywords)
+generate("вълкъ", {"Case": "Loc", "Number": "Sing"})            # UD mapping
+generate_all("домъ", case=Case.DAT, number=Number.SING)        # [Form(домови, primary), Form(дому, secondary)]
+analyze("вълцѣ")   # [Form(lemma="вълкъ", pos="NOUN", features=Morph(...), paradigm="o-m", rule="velar2", source="WIKT-ORV")]
+analyze_with_normalization("вълкоу")  # (Normalized(form="вълку", folds=(...)), [Form, ...])
+load_lexicon()     # cached Lexicon; Lexicon.load(path) for an explicit grammar directory
 ```
 
-Planned CLI (stable by v0.1.0):
+`generate` raises `GenerationError` (unknown lemma/feature/value, feature not
+applicable, no matching form, ambiguous query with a hint of the features to
+add); `analyze` returns a deterministic list, `primary` rows first, possibly
+empty. CLI (stable from v0.1.0):
 
 ```
 oldrus analyze WORD... [--json]
-oldrus generate LEMMA [--case Nom --number Sing ...] [--json]
-oldrus paradigm LEMMA
-oldrus lexicon --stats
+oldrus generate LEMMA [--case C --number N --gender G --definite D --person P] [--all] [--json]
+oldrus paradigm LEMMA [--number N] [--json]
+oldrus lexicon [--stats] [--json]
+oldrus features [--demo]
+oldrus info
 oldrus eval --data eval_data/UD_Old_East_Slavic-Birchbark [--json]   # M3
 ```
 
-At M0 only `oldrus info`, `oldrus features [--demo]`, `--version` exist.
-Examples in this document are illustrative of the target behaviour (M1) and
-are not tested yet.
+All M1 examples above are exercised by `tests/test_generate_analyze.py` and
+`tests/test_cli.py` (v0.1.0, 71 tests green). `oldrus info` and
+`oldrus features [--demo]` existed at M0; the four nominal commands are M1.
 
 ## 7. Code layout
 
@@ -162,25 +206,26 @@ are not tested yet.
 oldrus/
 ├─ grammar/            declarative tables (CC BY 4.0 data)
 ├─ src/oldrus/
-│  ├─ features.py      M0  UD-aligned feature model
-│  ├─ orthography.py   M1  normalisation, stress helpers
-│  ├─ phonology.py     M1/M4  alternation operators, yer fall
-│  ├─ lexicon.py       M1  load/validate grammar tables
-│  ├─ nominal.py       M1  nouns, adjectives, pronouns, numerals
+│  ├─ __init__.py      public API (M0; exports extended M1)
+│  ├─ features.py      M0  UD-aligned feature model (+Definite in M1)
+│  ├─ orthography.py   ✅M1  normalisation folds, stress helpers, alphabet
+│  ├─ phonology.py     ✅M1  alternation operators (velar1/velar2/jo_other/jo_voc/ja_hush); yer_fall M4
+│  ├─ lexicon.py       ✅M1  table loading, structural validation, Form/Entry records, index
+│  ├─ nominal.py       ✅M1  stem recovery and form inventory (nouns, adjectives, pronouns, numerals)
 │  ├─ verbal.py        M2  verbs and verbals
-│  ├─ generate.py      M1  generation pipeline
-│  ├─ analyze.py       M1  analysis pipeline
+│  ├─ generate.py      ✅M1  generation pipeline (+GenerationError, generate_all)
+│  ├─ analyze.py       ✅M1  analysis pipeline (normalisation + index), analyze_with_normalization
 │  ├─ evaluate.py      M3  UD mapping and metrics
-│  ├─ cli.py           M0+ CLI
+│  ├─ cli.py           M0+M1  analyze/generate/paradigm/lexicon + info/features
 │  └─ __main__.py
 ├─ lean/               M4  Lean 4 project (lakefile.lean, OldRus/Havlik.lean)
 ├─ scripts/            M3  fetch_eval.py (downloads UD data; nothing bundled)
-├─ tests/
+├─ tests/              M0–M1  5 files, 71 tests
 └─ docs/
    ├─ design.md
    ├─ references.md
    ├─ research/prior-art.md
-   └─ releases/        per-release notes
+   └─ releases/        per-release notes (v0.0.1.md, v0.1.0.md)
 ```
 
 Licensing: code (`src/`, `scripts/`, `tests/`) is MIT. Grammar tables
@@ -247,8 +292,8 @@ Sketch:
 
 | # | Version | Scope | Acceptance criteria |
 | --- | --- | --- | --- |
-| M0 | 0.0.1 | Skeleton: design record, prior-art survey, feature model, CLI stub, CI | Tests + CI green; docs committed (done) |
-| M1 | 0.1.0 | Nominal engine: nouns, adjectives, pronouns, numerals 1–4; core lexicon (~200 lemmas); `analyze`/`generate`/`paradigm`/`lexicon` CLI; table validation; round-trip property tests | All tests green; every table row sourced; README usage examples work; release notes |
+| M0 ✅ | 0.0.1 | Skeleton: design record, prior-art survey, feature model, CLI stub, CI | Tests + CI green; docs committed (done 2026-12-23) |
+| M1 ✅ | 0.1.0 | Nominal engine: nouns, adjectives, pronouns, numerals 1–4; core lexicon (242 lemmas); `analyze`/`generate`/`paradigm`/`lexicon` CLI; table validation; round-trip property tests | 71 tests green; every table row sourced; README usage examples work; release notes (done 2026-12-23) |
 | M2 | 0.2.0 | Verbal engine: present, imperative, aorist, imperfect, l-participle/perfect/pluperfect, participles, dual; athematic verbs; ~100 verb lemmas; aspect pairs | Same gates + paradigm coverage table; release notes |
 | M3 | 0.3.0 | Evaluation on UD Birchbark (fetch script, report with coverage/accuracy/error analysis); PyPI publication; exports (JSON/TSV for downstream tools) | Reproducible `oldrus eval`; report committed under `docs/`; PyPI install works; release notes |
 | M4 | 0.4.0 | Lean 4 Havlík model + golden vectors + Python `late` layer + differential tests + Lean CI | Theorems listed in §9 either proved or explicitly dropped; differential tests green; release notes |

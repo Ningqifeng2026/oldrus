@@ -1,0 +1,8 @@
+# Keep the repository text files LF on every platform, in particular the
+# tab-separated grammar tables (the loader accepts both but LF is canonical).
+* text=auto eol=lf
+*.tsv text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.toml text eol=lf

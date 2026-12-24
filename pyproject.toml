@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oldrus"
-version = "0.0.1"
+version = "0.1.0"
 description = "oldrus — a declarative Old Russian (11th–14th c.) morphology engine: an executable grammar with sourced paradigms, generation and analysis, evaluated on UD Old East Slavic data"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -38,6 +38,18 @@ package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# Grammar tables live in top-level grammar/ (single source of truth, easy to
+# review); wheels install a copy under share/oldrus/grammar so that the
+# installed package finds them (see oldrus.lexicon.find_grammar_dir).
+[tool.setuptools.data-files]
+"share/oldrus/grammar" = [
+  "grammar/README.md",
+  "grammar/lemmas.tsv",
+  "grammar/pronouns.tsv",
+  "grammar/alternations.tsv",
+]
+"share/oldrus/grammar/paradigms" = ["grammar/paradigms/*.tsv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
