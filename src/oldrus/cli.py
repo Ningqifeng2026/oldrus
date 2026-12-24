@@ -1,4 +1,4 @@
-﻿"""Command-line interface for oldrus (M0 skeleton)."""
+"""Command-line interface for oldrus (M0 skeleton)."""
 from __future__ import annotations
 
 import argparse
@@ -13,7 +13,7 @@ from .features import Case, Gender, Morph, Number, feature_table
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="oldrus",
-        description="oldrus 鈥?a declarative Old Russian (11th鈥?4th c.) morphology engine (M0 skeleton)",
+        description="oldrus - a declarative Old Russian (11th-14th c.) morphology engine (M0 skeleton)",
     )
     parser.add_argument(
         "--version",
