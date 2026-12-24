@@ -1,0 +1,10 @@
+slot	stem	ending	rule	primary	source
+Number=Sing|Gender=Masc|Tense=Past|Voice=Act|VerbForm=Part	lpart	лъ		1	IVANOV-1990
+Number=Sing|Gender=Neut|Tense=Past|Voice=Act|VerbForm=Part	lpart	ло		1	IVANOV-1990
+Number=Sing|Gender=Fem|Tense=Past|Voice=Act|VerbForm=Part	lpart	ла		1	IVANOV-1990
+Number=Dual|Gender=Masc|Tense=Past|Voice=Act|VerbForm=Part	lpart	ла		1	IVANOV-1990
+Number=Dual|Gender=Neut|Tense=Past|Voice=Act|VerbForm=Part	lpart	лѣ		1	IVANOV-1990
+Number=Dual|Gender=Fem|Tense=Past|Voice=Act|VerbForm=Part	lpart	лѣ		1	IVANOV-1990
+Number=Plur|Gender=Masc|Tense=Past|Voice=Act|VerbForm=Part	lpart	ли		1	IVANOV-1990
+Number=Plur|Gender=Neut|Tense=Past|Voice=Act|VerbForm=Part	lpart	ла		1	IVANOV-1990
+Number=Plur|Gender=Fem|Tense=Past|Voice=Act|VerbForm=Part	lpart	лы		1	IVANOV-1990

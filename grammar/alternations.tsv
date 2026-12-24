@@ -4,3 +4,12 @@ velar2	velar2	к→ц, г→з, х→ш	Palatalisation of stem-final velars befo
 jo_other	jo_other	я→а, ю→у (final not л, н, р)	Spelling after hush consonants, ц and з: jo-stem endings in я/ю are written а/у (конь Gen.Sg коня, but отьць Dat.Sg отьцу)	WIKT-ORV
 jo_voc	jo_voc	л/н/р→ю; ж/ш/ч/щ→у; ц→ч+е, з→ж+е, к/г/х→ч/ж/ш+е	Vocative singular of jo-stems: коню, кораблю, мужу, отьче, княже	WIKT-ORV
 ja_hush	ja_hush	я→а, ю→у (final in ж, ш, ч, щ, ц)	Orthographic rule in ja-stems after hush consonants and ц: душа (stem душ + я), душамъ (я→а), свѣчу (ю→у)	WIKT-ORV
+velar1_v	velar1_v	к>ч, г>ж, х>ш	First palatalisation of к, г, х only, before front-vowel verbal endings and in -енъ (несеши, рече, печенъ, везенъ)	IVANOV-1990
+ja_velar	ja_velar	к>ч, г>ж, х>ш; я>а	Velars before the class I imperfect -яхъ (речахъ, можахъ; несяхъ unchanged)	IVANOV-1990
+jot	jot	т,к>ч; д,г,з>ж; с,х>ш; labial + л; ю>у after hushing	Jotation at the stem seam of class III (j-present) forms (пишу, плачу, кажу, глаголю, куплю)	IVANOV-1990
+iv_1	iv_1	drop и; т,к>ч; д,г,з>ж; с,х>ш; labial + л; ю>у after hushing	Class IV (i-conjugation) 1sg and 3pl jotation (хожу, ношу, люблю, хвалю, волочу)	IVANOV-1990
+iv_3	iv_3	drop и; я>а after hushing	Class IV 3pl -ять and present active participle -я, no palatalisation (ходят, ходя, красят, крася, учать)	IVANOV-1990
+iv_impf	iv_impf	drop и; т,к>ч; д,г,з>ж; с,х>ш; labial + л; я>а after hushing	Class IV imperfect from the present stem (хожахъ, ношаше, любляше, правляше, учаше)	IVANOV-1990
+iv_ppp	iv_ppp	drop и; т,к>ч; д,г,з>ж; с,х>ш; labial + л; + енъ	Class IV past passive participle stem (хоженъ, ношенъ, съставленъ, ученъ)	IVANOV-1990
+yat_impf	yat_impf	ѣ>я	Class III imperfect: stem-final ѣ merges into the suffix (имяхъ, умяху, видяше)	IVANOV-1990
+nu_ppp	nu_ppp	drop н; к>ч, г>ж, х>ш	Class II past passive participle: -ну- is lost before -енъ (движенъ, достиженъ, съшенъ)	IVANOV-1990

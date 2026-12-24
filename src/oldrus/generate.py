@@ -141,7 +141,7 @@ def generate_all(
     if not matches:
         asked = effective.to_slot() if not effective.is_empty() else "(no features)"
         raise GenerationError(
-            "no form of %r matches %s; the M1 lexicon has no such form" % (lemma, asked)
+            "no form of %r matches %s; the lexicon has no such form" % (lemma, asked)
         )
     matches.sort(key=lambda f: (not f.primary, f.features.to_slot(), f.form))
     return matches

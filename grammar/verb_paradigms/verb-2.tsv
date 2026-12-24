@@ -1,0 +1,38 @@
+slot	stem	ending	rule	primary	source
+Number=Sing|Person=1|Tense=Pres|Mood=Ind|VerbForm=Fin	pres	у		1	IVANOV-1990
+Number=Sing|Person=2|Tense=Pres|Mood=Ind|VerbForm=Fin	pres	еши		1	IVANOV-1990
+Number=Sing|Person=3|Tense=Pres|Mood=Ind|VerbForm=Fin	pres	еть		1	IVANOV-1990
+Number=Dual|Person=1|Tense=Pres|Mood=Ind|VerbForm=Fin	pres	евѣ		1	IVANOV-1990
+Number=Dual|Person=2|Tense=Pres|Mood=Ind|VerbForm=Fin	pres	ета		1	IVANOV-1990
+Number=Dual|Person=3|Tense=Pres|Mood=Ind|VerbForm=Fin	pres	ета		1	IVANOV-1990
+Number=Plur|Person=1|Tense=Pres|Mood=Ind|VerbForm=Fin	pres	емъ		1	IVANOV-1990
+Number=Plur|Person=2|Tense=Pres|Mood=Ind|VerbForm=Fin	pres	ете		1	IVANOV-1990
+Number=Plur|Person=3|Tense=Pres|Mood=Ind|VerbForm=Fin	pres	уть		1	IVANOV-1990
+Number=Sing|Person=2|Mood=Imp|VerbForm=Fin	pres	и		1	IVANOV-1990
+Number=Dual|Person=2|Mood=Imp|VerbForm=Fin	pres	ѣта		1	IVANOV-1990
+Number=Plur|Person=2|Mood=Imp|VerbForm=Fin	pres	ѣте		1	IVANOV-1990
+Number=Dual|Person=1|Mood=Imp|VerbForm=Fin	pres	ѣвѣ		1	IVANOV-1990
+Number=Plur|Person=1|Mood=Imp|VerbForm=Fin	pres	ѣмъ		1	IVANOV-1990
+Number=Sing|Person=1|Tense=Aor|Mood=Ind|VerbForm=Fin	past	хъ		1	IVANOV-1990
+Number=Sing|Person=2|Tense=Aor|Mood=Ind|VerbForm=Fin	past			1	IVANOV-1990
+Number=Sing|Person=3|Tense=Aor|Mood=Ind|VerbForm=Fin	past			1	IVANOV-1990
+Number=Dual|Person=1|Tense=Aor|Mood=Ind|VerbForm=Fin	past	ховѣ		1	IVANOV-1990
+Number=Dual|Person=2|Tense=Aor|Mood=Ind|VerbForm=Fin	past	ста		1	IVANOV-1990
+Number=Dual|Person=3|Tense=Aor|Mood=Ind|VerbForm=Fin	past	ста		1	IVANOV-1990
+Number=Plur|Person=1|Tense=Aor|Mood=Ind|VerbForm=Fin	past	хомъ		1	IVANOV-1990
+Number=Plur|Person=2|Tense=Aor|Mood=Ind|VerbForm=Fin	past	сте		1	IVANOV-1990
+Number=Plur|Person=3|Tense=Aor|Mood=Ind|VerbForm=Fin	past	ша		1	IVANOV-1990
+Number=Sing|Person=1|Tense=Impf|Mood=Ind|VerbForm=Fin	pres	яхъ		1	IVANOV-1990
+Number=Sing|Person=2|Tense=Impf|Mood=Ind|VerbForm=Fin	pres	яше		1	IVANOV-1990
+Number=Sing|Person=3|Tense=Impf|Mood=Ind|VerbForm=Fin	pres	яше		1	IVANOV-1990
+Number=Dual|Person=1|Tense=Impf|Mood=Ind|VerbForm=Fin	pres	яховѣ		1	IVANOV-1990
+Number=Dual|Person=2|Tense=Impf|Mood=Ind|VerbForm=Fin	pres	яста		1	IVANOV-1990
+Number=Dual|Person=3|Tense=Impf|Mood=Ind|VerbForm=Fin	pres	яста		1	IVANOV-1990
+Number=Plur|Person=1|Tense=Impf|Mood=Ind|VerbForm=Fin	pres	яхомъ		1	IVANOV-1990
+Number=Plur|Person=2|Tense=Impf|Mood=Ind|VerbForm=Fin	pres	ясте		1	IVANOV-1990
+Number=Plur|Person=3|Tense=Impf|Mood=Ind|VerbForm=Fin	pres	яху		1	IVANOV-1990
+Number=Plur|Person=3|Tense=Impf|Mood=Ind|VerbForm=Fin	pres	яхуть		0	IVANOV-1990
+Tense=Pres|Voice=Act|VerbForm=Part	pres	а		1	IVANOV-1990
+Tense=Pres|Voice=Pass|VerbForm=Part	pres	омъ		1	IVANOV-1990
+Tense=Past|Voice=Act|VerbForm=Part	past	въ		1	IVANOV-1990
+Tense=Past|Voice=Pass|VerbForm=Part	pres	енъ	nu_ppp	1	IVANOV-1990

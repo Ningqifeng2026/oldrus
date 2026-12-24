@@ -110,6 +110,173 @@ def ja_hush(stem: str, ending: str) -> Tuple[str, str]:
     return stem, ending
 
 
+# ---------------------------------------------------------------------------
+# Verbal operators (added in M2).  Verb paradigms are tables of
+# (slot, stem, ending, rule): the stem is one of ``past``, ``pres`` or
+# ``lpart`` and the rule below says what happens at the stem/ending seam.
+# ---------------------------------------------------------------------------
+
+#: First palatalisation restricted to the three velars, as it appears before
+#: the front-vowel verbal endings (2sg -еши, 3sg -еть, the participle -енъ,
+#: the aorist 2/3sg -е): несеши, речеши, печенъ, рече. Unlike :data:`VELAR1`
+#: this leaves ц and з alone (везеши, везенъ).
+VELAR1_V = {"к": "ч", "г": "ж", "х": "ш"}
+
+#: Jotation of a consonant-final stem before a j-vowel in the j-present
+#: (class III) conjugation: писати > пишѫ, плакати > плачѫ, казати > кажѫ,
+#: глаголати > глаголѭ (final л and other non-palatalising consonants stay),
+#: купати > куплѭ (labials insert л).
+JOT = {"т": "ч", "к": "ч", "д": "ж", "г": "ж", "з": "ж", "х": "ш", "с": "ш"}
+JOT_LABIALS = frozenset("мпбв")
+HUSH_FINALS = frozenset("чжшщц")
+
+#: Jotation of the stem in the i-conjugation (class IV) 1sg: ходити > хожѫ,
+#: носити > ношѫ, любити > люблѭ, хвалити > хвалѭ. The following vowel is
+#: written у after palatalised/hush consonants and ю elsewhere.
+IV_MAP = {"т": "ч", "к": "ч", "д": "ж", "г": "ж", "х": "ш", "с": "ш", "з": "ж"}
+LABIALS = frozenset("мпбв")
+
+
+def velar1_v(stem: str, ending: str) -> Tuple[str, str]:
+    """First palatalisation of к, г, х only (before front vowels in verbs)."""
+    if stem and stem[-1] in VELAR1_V:
+        return stem[:-1] + VELAR1_V[stem[-1]], ending
+    return stem, ending
+
+
+def ja_velar(stem: str, ending: str) -> Tuple[str, str]:
+    """Velars before the imperfect ``-яхъ`` become hushing consonants.
+
+    рещи : Imperfect речахъ, печи : печахъ, мощи : можахъ; non-velar stems
+    are unchanged (нести : несяхъ).  The ``я`` of the ending is written ``а``
+    after the resulting hushing consonant.
+    """
+    if stem and stem[-1] in VELAR1_V:
+        stem = stem[:-1] + {"к": "ч", "г": "ж", "х": "ш"}[stem[-1]]
+        if ending.startswith("я"):
+            ending = "а" + ending[1:]
+    return stem, ending
+
+
+def jot(stem: str, ending: str) -> Tuple[str, str]:
+    """Jotation at the stem seam of the j-present (class III) forms.
+
+    Applies to the stem-final consonant of consonant-stem verbs; vowel-final
+    stems are unchanged.  A leading ``ю`` of the ending is written ``у``
+    after the resulting hushing consonant.
+    """
+    if not stem:
+        return stem, ending
+    final = stem[-1]
+    if final in JOT:
+        stem = stem[:-1] + JOT[final]
+    elif final in JOT_LABIALS:
+        stem = stem + "л"
+    if stem[-1] in HUSH_FINALS:
+        if ending.startswith("ю"):
+            ending = "у" + ending[1:]
+        elif ending.startswith("я"):
+            ending = "а" + ending[1:]
+    return stem, ending
+
+
+def iv_1(stem: str, ending: str) -> Tuple[str, str]:
+    """i-conjugation (class IV) 1sg and 3pl: drop -и-, jotate the consonant.
+
+    ходити > хожѫ, просити > прошѫ, любити > люблѭ, хвалити > хвалѭ,
+    волочити > волочѫ.  For endings ``ю``/``ють`` the vowel is written у
+    after palatalised or hushing consonants (but never after the l inserted
+    from a labial: люблѭ, куплѭ).
+    """
+    if not stem.endswith("и") or len(stem) < 2:
+        return stem, ending
+    head, final = stem[:-2], stem[-2]
+    if final in IV_MAP:
+        return head + IV_MAP[final], "у" + ending[1:] if ending.startswith("ю") else ending
+    if final in LABIALS:
+        return head + final + "л", ending
+    if final in HUSH_FINALS:
+        return head + final, "у" + ending[1:] if ending.startswith("ю") else ending
+    return head + final, ending
+
+
+def iv_3(stem: str, ending: str) -> Tuple[str, str]:
+    """i-conjugation 3pl -ять and present active participle -я.
+
+    The final -и- is simply dropped; the consonant is not palatalised:
+    ходити > ходять, ходя; любити > любять, любя; красити > красять,
+    крася.  After a hushing consonant the vowel is written ``а``:
+    учити > учать, уча.
+    """
+    if not stem.endswith("и"):
+        return stem, ending
+    base = stem[:-1]
+    if base and base[-1] in HUSH_FINALS and ending.startswith("я"):
+        ending = "а" + ending[1:]
+    return base, ending
+
+def iv_impf(stem: str, ending: str) -> Tuple[str, str]:
+    """i-conjugation imperfect stem: drop -и-, jotate, write -ах- after hushings.
+
+    Old Russian imperfect is built from the present stem: ходити > хожахъ,
+    хожаше; носити > ношаше; любити > любляше; правити > правляше;
+    учити > учаше; хвалити > хваляше.
+    """
+    if not stem.endswith("и") or len(stem) < 2:
+        return stem, ending
+    head, final = stem[:-2], stem[-2]
+    if final in IV_MAP:
+        base = head + IV_MAP[final]
+    elif final in LABIALS:
+        base = head + final + "л"
+    else:
+        base = head + final
+    vowel = "а" if base and base[-1] in HUSH_FINALS else "я"
+    return base + vowel, ending
+
+def yat_impf(stem: str, ending: str) -> Tuple[str, str]:
+    """Old Russian imperfect of -ѣти verbs: stem-final ѣ merges into -я-.
+
+    имѣти > имяхъ, имяху; умѣти > умяху; видѣти > видяше.  Stems in -а
+    are unchanged because the final а already absorbs the suffix (знахъ,
+    дѣлахъ, вѣровахъ).
+    """
+    if stem.endswith("ѣ"):
+        return stem[:-1] + "я", ending
+    return stem, ending
+
+def nu_ppp(stem: str, ending: str) -> Tuple[str, str]:
+    """Past passive participle of -ну- verbs: drop -н- and palatalise velars.
+
+    The class II present stem ends in -н- (двигн-); before -енъ the -н- is
+    lost and a final velar undergoes first palatalisation:
+    двигнути > движенъ, достигнути > достиженъ, съхнути > съшенъ,
+    гыбнути > гыбенъ.
+    """
+    if stem.endswith("н") and len(stem) >= 3 and stem[-2] not in "аеиоуыѣѧѫѭюя":
+        base = stem[:-1]
+        if base[-1] in VELAR1_V:
+            base = base[:-1] + VELAR1_V[base[-1]]
+        return base, ending
+    return stem, ending
+
+
+def iv_ppp(stem: str, ending: str) -> Tuple[str, str]:
+    """i-conjugation past passive participle stem + -енъ.
+
+    ходити > хоженъ, просити > прошенъ, любити > любленъ, съставити >
+    съставленъ, учити > ученъ, вередити > вереженъ.
+    """
+    if not stem.endswith("и") or len(stem) < 2:
+        return stem, ending
+    head, final = stem[:-2], stem[-2]
+    if final in IV_MAP:
+        return head + IV_MAP[final], ending
+    if final in LABIALS:
+        return head + final + "л", ending
+    return head + final, ending
+
+
 Operator = Callable[[str, str], Tuple[str, str]]
 
 #: Registry used to resolve the ``operator`` column of alternations.tsv.
@@ -120,6 +287,15 @@ OPERATORS: Dict[str, Operator] = {
     "jo_other": jo_other,
     "jo_voc": jo_voc,
     "ja_hush": ja_hush,
+    "velar1_v": velar1_v,
+    "ja_velar": ja_velar,
+    "jot": jot,
+    "iv_1": iv_1,
+    "iv_3": iv_3,
+    "iv_impf": iv_impf,
+    "iv_ppp": iv_ppp,
+    "yat_impf": yat_impf,
+    "nu_ppp": nu_ppp,
 }
 
 

@@ -9,9 +9,22 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from . import __version__
 from .analyze import analyze_with_normalization
-from .features import Case, Definite, Gender, Morph, Number, Person, feature_table
+from .features import (
+    Case,
+    Definite,
+    Gender,
+    Mood,
+    Morph,
+    Number,
+    Person,
+    Tense,
+    VerbForm,
+    Voice,
+    feature_table,
+)
 from .generate import GenerationError, generate, generate_all
 from .lexicon import Lexicon, TableError, load_lexicon
+from .verbal import periphrastic
 
 
 def _enum_arg(enum_cls: Any, label: str) -> Any:
@@ -35,7 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="oldrus",
         description=(
             "oldrus - a declarative Old Russian (11th-14th c.) morphology engine. "
-            "M1: nouns, adjectives, pronouns and numerals 1-4."
+            "M2: nouns, adjectives, pronouns, numerals 1-4 and the verbal engine."
         ),
     )
     parser.add_argument(
@@ -65,10 +78,34 @@ def build_parser() -> argparse.ArgumentParser:
     ge.add_argument("--definite", type=_enum_arg(Definite, "definite"), default=None,
                     metavar="DEFINITE", help="Ind|Def (adjectives: short or long form)")
     ge.add_argument("--person", type=_enum_arg(Person, "person"), default=None,
-                    metavar="PERSON", help="1|2|3 (pronoun rows such as онъ)")
+                    metavar="PERSON", help="1|2|3 (pronoun rows, finite verbs)")
+    ge.add_argument("--tense", type=_enum_arg(Tense, "tense"), default=None, metavar="TENSE",
+                    help="Pres|Past|Aor|Impf|Perf|Plup (verbs)")
+    ge.add_argument("--mood", type=_enum_arg(Mood, "mood"), default=None, metavar="MOOD",
+                    help="Ind|Imp (verbs)")
+    ge.add_argument("--voice", type=_enum_arg(Voice, "voice"), default=None, metavar="VOICE",
+                    help="Act|Pass (verbs, participles)")
+    ge.add_argument("--verb-form", dest="verb_form", type=_enum_arg(VerbForm, "verb-form"),
+                    default=None, metavar="FORM",
+                    help="Fin|Inf|Part|Conv (verbs)")
     ge.add_argument("--all", dest="all_forms", action="store_true",
                     help="print every compatible row, including secondary variants")
     ge.add_argument("--json", action="store_true", help="print JSON")
+
+    ph = sub.add_parser(
+        "phrase",
+        help="generate an analytic perfect or pluperfect (l-participle + быти)",
+    )
+    ph.add_argument("lemma", help="verb lemma (e.g. нести)")
+    ph.add_argument("--tense", type=_enum_arg(Tense, "tense"), required=True, metavar="TENSE",
+                    help="Perf (l-participle + present of быти) or Plup (l-participle + imperfect)")
+    ph.add_argument("--person", type=_enum_arg(Person, "person"), required=True, metavar="PERSON",
+                    help="1|2|3 (auxiliary person)")
+    ph.add_argument("--number", type=_enum_arg(Number, "number"), required=True, metavar="NUMBER",
+                    help="Sing|Dual|Plur")
+    ph.add_argument("--gender", type=_enum_arg(Gender, "gender"), required=True, metavar="GENDER",
+                    help="Masc|Fem|Neut (l-participle agreement)")
+    ph.add_argument("--json", action="store_true", help="print JSON")
 
     pa = sub.add_parser("paradigm", help="print the inflection table generated for a lemma")
     pa.add_argument("lemma", help="dictionary form")
@@ -86,17 +123,23 @@ def build_parser() -> argparse.ArgumentParser:
 def _cmd_info() -> int:
     print("oldrus %s" % __version__)
     print("python %s" % platform.python_version())
-    print("milestone: M1 (v0.1.0) - nominal engine: nouns, adjectives, pronouns, numerals 1-4")
+    print("milestone: M2 (v0.2.0) - nominal engine + verbal engine")
     try:
         lex = load_lexicon()
         stats = lex.stats()
         print(
-            "lexicon: %d lemmas, %d paradigms (%d rows), %d pronoun rows, %d generated forms (%d surface forms)"
+            "lexicon: %d lemmas (%d verbs), %d paradigms (%d rows), "
+            "%d verb paradigms (%d rows), %d pronoun rows, %d explicit verb forms, "
+            "%d generated forms (%d surface forms)"
             % (
                 stats["lemmas"],
+                stats["by_pos"].get("VERB", 0),
                 stats["paradigms"],
                 stats["paradigm_rows"],
+                stats["verb_paradigms"],
+                stats["verb_paradigm_rows"],
                 stats["pronoun_rows"],
+                stats["verb_form_rows"],
                 stats["forms"],
                 stats["surface_forms"],
             )
@@ -171,6 +214,14 @@ def _query_kwargs(args: argparse.Namespace) -> Dict[str, Any]:
         out["Definite"] = args.definite
     if args.person is not None:
         out["Person"] = args.person
+    if args.tense is not None:
+        out["Tense"] = args.tense
+    if args.mood is not None:
+        out["Mood"] = args.mood
+    if args.voice is not None:
+        out["Voice"] = args.voice
+    if args.verb_form is not None:
+        out["VerbForm"] = args.verb_form
     return out
 
 
@@ -200,6 +251,42 @@ def _cmd_generate(args: argparse.Namespace) -> int:
                 indent=2,
             )
         )
+    else:
+        print(form)
+    return 0
+
+
+def _cmd_phrase(args: argparse.Namespace) -> int:
+    lex = load_lexicon()
+    tense = args.tense
+    if tense not in (Tense.PERF, Tense.PLUP):
+        print(
+            "error: phrase --tense must be Perf or Plup (got %s)" % tense.value,
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        form = periphrastic(
+            args.lemma,
+            tense.value,
+            int(args.person.value),
+            args.number.value,
+            args.gender.value,
+            lexicon=lex,
+        )
+    except (KeyError, ValueError, GenerationError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 2
+    if args.json:
+        payload = {
+            "lemma": args.lemma,
+            "tense": tense.value,
+            "person": args.person.value,
+            "number": args.number.value,
+            "gender": args.gender.value,
+            "form": form,
+        }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
         print(form)
     return 0
@@ -240,7 +327,12 @@ def _cmd_lexicon(stats: bool, as_json: bool) -> int:
                 % ", ".join("%s=%d" % kv for kv in info["by_paradigm"].items())
             )
             print("paradigms: %d (%d rows)" % (info["paradigms"], info["paradigm_rows"]))
+            print(
+                "verb paradigms: %d (%d rows)"
+                % (info["verb_paradigms"], info["verb_paradigm_rows"])
+            )
             print("pronoun/numeral rows: %d" % info["pronoun_rows"])
+            print("explicit verb forms: %d" % info["verb_form_rows"])
             print("alternations: %d" % info["alternations"])
             print("generated forms: %d (%d distinct surface forms)" % (info["forms"], info["surface_forms"]))
             print(
@@ -305,6 +397,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return _cmd_analyze(args.words, args.json)
     if args.command == "generate":
         return _cmd_generate(args)
+    if args.command == "phrase":
+        return _cmd_phrase(args)
     if args.command == "paradigm":
         return _cmd_paradigm(args.lemma, args.number, args.json)
     if args.command == "lexicon":

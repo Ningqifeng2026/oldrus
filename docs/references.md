@@ -49,6 +49,42 @@ on 2026-12-23 unless noted.
   Lemmas whose class is marked `IVANOV-1990` in `lemmas.tsv` were **not**
   individually found in a Wiktionary template at extraction time and carry a
   regular class assignment only.
+- **[WIKT-ORV]** (M2 additions) — for verbs, the rendered Old East Slavic
+  conjugation tables produced by `Template:orv-conj` (and its variants for
+  athematic, i-conjugation and `-ну-` verbs). On 2026-12-23, 61 Old East Slavic
+  verb entries were inspected and their rendered forms extracted into a
+  developer cross-check file (`orv_verb_forms.json`, not shipped). The 29
+  verbs marked `WIKT-ORV` in `grammar/verbs.tsv` (24 regular + 5 irregular)
+  and the 199 explicit rows in `grammar/verb_forms.tsv` come from those pages
+  (some spellings transcribed to the canonical early Old Russian alphabet, e.g.
+  `ꙑ`→`ы`, `ѭ`→`ю`, `шѧ`→`шя`). The 100 other verb lemmas and the regular
+  conjugation tables in `grammar/verb_paradigms/*.tsv` (`verb-1`…`verb-4`,
+  `lpart`) are marked `IVANOV-1990` (regular class assignment only, not
+  individually template-checked). **Divergence**: Wiktionary's `orv-conj`
+  renders OCS-ish spellings — uncontracted imperfect `-ѣахъ/-аахъ`, past-stem
+  imperfect for i- and ну-stems, final `-тъ`, aorist 3pl `-шя`, jotated
+  `ѥ/ѭ` — whereas `oldrus` deliberately emits Old Russian East Slavic
+  spellings (contracted `-ахъ/-яхъ`, imperfect of i- and ну-stems from the
+  present stem, `-ть`, `-ша`, `е/ю`, hushing `я→а`) as documented in
+  `docs/design.md` rule 8 and the M2 data outcome paragraph. 1 028 slot
+  comparisons over the 36 core slots of the 29 template-backed verbs: 828
+  (80.5 %) reproduce the template's primary variant; the 200 differing slots
+  are classified there.
+
+## Historical-grammar checks (developer verification, not table sources)
+
+- **[RUWIKI-DREVNERUSSKY]** † Википедия, «Древнерусский язык» — article
+  consulted 2026-12-23 (<https://ru.wikipedia.org/wiki/Древнерусский_язык>)
+  to confirm the verbal-system outline used in M2: imperfect suffixes
+  `-ѣах-` > `-ах-/-ях-`, contracted forms (`писахъ`, `писаше`), imperfect of
+  i- and ну-stems built from the present stem, aorist variants of `быти`
+  (`бы-`, `бѣ-`, 3sg `бысть`), perfect and pluperfect periphrases. Text is
+  CC BY-SA 4.0; used as a secondary check only, no text or table copied.
+- **[RUWIKI-IMPF]** † Википедия, «Имперфект» — article consulted 2026-12-23
+  for the distribution of the `-ѣах-` > `-ѧх-/-ах-` suffix and its Old
+  Russian reflexes. Secondary check only.
+- These pages are **not** cited in any `source` column; the verb tables'
+  sources are `WIKT-ORV` and `IVANOV-1990` above.
 
 ## Yer fall (Havlík's law)
 

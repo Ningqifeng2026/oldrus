@@ -1,14 +1,18 @@
 """oldrus — a declarative morphology engine for Old Russian (11th-14th c.).
 
-M1 (v0.1.0): nominal engine. Nouns, adjectives, pronouns and numerals 1-4 are
-generated from sourced paradigm tables and analysed back into all candidates.
-Verbs land in M2; evaluation against UD Old East Slavic data in M3.
+M2 (v0.2.0): verbal engine.  All 129 verbs (four regular conjugations plus
+the irregulars быти, ити, поити, речи, хотѣти) are generated and analysed
+from sourced tables: present, imperative, aorist, imperfect, l-participle,
+perfect/pluperfect phrases and four participles.
+Evaluation against UD Old East Slavic data lands in M3.
 
     >>> from oldrus import Morph, Case, Number, generate, analyze
     >>> generate("вълкъ", Morph(case=Case.LOC, number=Number.SING))
     'вълцѣ'
     >>> [f.lemma for f in analyze("вълцѣ")]
     ['вълкъ']
+    >>> generate("нести", Mood="Ind", Person="1", Number="Sing", Tense="Pres", VerbForm="Fin")
+    'несу'
 """
 from __future__ import annotations
 
@@ -41,8 +45,9 @@ from .lexicon import (
     load_lexicon,
 )
 from .orthography import Normalized, normalize, stress_index, strip_stress
+from .verbal import periphrastic
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "Aspect",
@@ -74,6 +79,7 @@ __all__ = [
     "generate_all",
     "load_lexicon",
     "normalize",
+    "periphrastic",
     "set_feature_names",
     "stress_index",
     "strip_stress",

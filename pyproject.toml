@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oldrus"
-version = "0.1.0"
+version = "0.2.0"
 description = "oldrus — a declarative Old Russian (11th–14th c.) morphology engine: an executable grammar with sourced paradigms, generation and analysis, evaluated on UD Old East Slavic data"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -48,8 +48,11 @@ where = ["src"]
   "grammar/lemmas.tsv",
   "grammar/pronouns.tsv",
   "grammar/alternations.tsv",
+  "grammar/verbs.tsv",
+  "grammar/verb_forms.tsv",
 ]
 "share/oldrus/grammar/paradigms" = ["grammar/paradigms/*.tsv"]
+"share/oldrus/grammar/verb_paradigms" = ["grammar/verb_paradigms/*.tsv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -4,6 +4,85 @@ All notable changes to `oldrus` are documented here. The project follows a
 milestone-based versioning: each milestone closes with a release whose notes
 are stored in `docs/releases/`.
 
+## [0.2.0] — 2026-12-23
+
+M2 — verbal engine: present, imperative (incl. 1du/1pl cohortative), aorist,
+imperfect, l-participle, participles, dual; athematic irregulars; aspect pairs;
+analytic perfect and pluperfect.
+
+### Added
+- `grammar/verbs.tsv`: 129 verb lemmas (23 `verb-1`, 11 `verb-2`, 44 `verb-3t`,
+  1 `verb-3n`, 45 `verb-4`, 5 `irr`) with paradigm, aspect (`Imp` 82 / `Perf`
+  47), three stems, glosses and provenance.
+- `grammar/verb_paradigms/`: 6 files / 194 rows — `lpart.tsv` (9 l-participle
+  rows) and `verb-1.tsv`, `verb-2.tsv`, `verb-3t.tsv`, `verb-3n.tsv`,
+  `verb-4.tsv` (each 36 primary + 1 secondary row).
+- `grammar/verb_forms.tsv`: 199 explicit rows (163 primary + 36 secondary) for
+  the 5 irregular verbs (`быти` 55, `ити` 35, `поити` 35, `речи` 37,
+  `хотѣти` 37).
+- Alternations extended from 5 to 14 rules: new `iv_impf`, `yat_impf`,
+  `nu_ppp` plus verbal operators `velar1_v`, `ja_velar`, `jot`, `iv_1`,
+  `iv_3`, `iv_ppp`; `iv_3`, `jot`, `iv_1` corrected for East Slavic spelling
+  and no palatalisation in 3pl / present active participle.
+- Engine: `oldrus.verbal` (`periphrastic` for perfect/pluperfect),
+  verb paradigm loading/validation in `oldrus.lexicon`, verb generation in
+  `oldrus.generate` and verb analysis in `oldrus.analyze` (homography handled:
+  e.g. `хожаше` → 2sg/3sg imperfect, `неслъ` vs `несъ` separated by
+  Number/Gender).
+- CLI: `generate` accepts `--tense`, `--mood`, `--voice`, `--verb-form`;
+  new `phrase --tense Perf|Plup [--person --number --gender]`; `paradigm`,
+  `analyze`, `lexicon` and `info`/`--stats` cover verbs.
+- Tests: 103 total (71 → 103): verb paradigm-table validation (with corruption
+  cases), present/past-system/participle examples for each class, irregulars,
+  reflexives (`ся`), periphrastic perfect/pluperfect, verb analysis provenance,
+  and CLI verb generation/paradigm/phrase/analyse tests.
+- Docs: `docs/design.md` M2 status, verb model, rule 8 (provenance and
+  OCS-vs-East-Slavic spellings) and M2 data outcome; `grammar/README.md`
+  verb-table formats; `docs/references.md` verb sources; `README.md` and
+  Chinese summary; release notes `docs/releases/v0.2.0.md` with the
+  per-class coverage table.
+
+### Data provenance
+- `WIKT-ORV` (English Wiktionary `orv-conj` conjugation templates): 29 of the
+  129 verb lemmas (24 regular + 5 irregular) and all 199 explicit irregular
+  forms. Rendered conjugation tables for all 29 template-backed verbs were
+  compared against the engine on the 36 core slots (1 028 slot comparisons):
+  828 (80.5 %) reproduce the template's primary variant, 12 verbs match on all
+  36 slots, and the 17 others differ on 200 slots only in the systematic ways
+  listed in `docs/design.md` rule 8 (contracted East Slavic imperfect and
+  present-stem imperfect of i- and ну-stems 153, dual 3rd `-ета` variant
+  ordering 13, `чьсти` template quirks 11, `-тъ`→`-ть` 10, hushing `я`→`а` 6,
+  3pl aorist `-шя`→`-ша` 4, jotated `ѥ/ѭ`→`е/ю` 2, `двигнути` past active
+  participle 1).
+- `IVANOV-1990`: regular class assignment for the other 100 verb lemmas and
+  all 194 verb paradigm rows plus the 9 alternation rules marked so. Rule and
+  class assignments are curated; see `docs/design.md` rule 8 and Notes.
+- Corpus total after M2: 13 536 generated forms / 7 558 surface forms (6 077
+  verb forms, 4 503 distinct verb surface forms; 7 459 nominal forms unchanged
+  from M1).
+
+### Fixed / Changed
+- `jot` now maps `я→а` as well as `ю→у` after hushings (`учать`, `уча`).
+- `iv_3` no longer palatalises the stem (`ходя`, `учать`); i-conjugation 3pl
+  and present active participle are stem + `ять`/`я`.
+- `verb-2` stems end in `н` (`двигн-`), giving `двигну`, `двигнеши`,
+  `двигнуть`, `двигни`; `nu_ppp` drops `-н-` before `-енъ` (`движенъ`).
+- `periphrastic()` returns the phrase string (`"неслъ есмь"`), not a tuple.
+- `lexicon.py` rejects `lpart` stem outside `lpart.tsv`; verb tables validate
+  one primary row per slot, rule ids, sources, stem presence for regular verbs,
+  explicit forms only for `irr` verbs.
+
+### Known limits
+- No treebank evaluation yet (M3); PyPI publication is planned for M3.
+- Stem-internal weak-yer deletion (Havlík's law) still not modelled (M4), so
+  lemmas needing it remain excluded.
+- Accentuation, analytic passive, conditional mood and secondary
+  infinitive-derived forms beyond tabulated ones are not modelled; verb
+  lemmas are a curated core (129), not a full dictionary.
+- Wiktionary `orv-conj` renders OCS-ish spellings; `oldrus` emits Old Russian
+  East Slavic contracted spellings and present-stem i/ну imperfect — documented
+  systematic divergence (rule 8).
+
 ## [0.1.0] — 2026-12-23
 
 M1 — nominal engine: nouns, adjectives, pronouns, numerals 1–4.

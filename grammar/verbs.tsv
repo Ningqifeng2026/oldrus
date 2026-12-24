@@ -1,0 +1,130 @@
+lemma	pos	paradigm	aspect	stem_past	stem_pres	stem_lpart	gloss_en	gloss_zh	source	notes
+нести	VERB	verb-1	Imp	нес	нес		carry	携带	WIKT-ORV	Wiktionary orv-conj/I
+принести	VERB	verb-1	Perf	принес	принес		bring	带来	IVANOV-1990	prefixed нести
+вести	VERB	verb-1	Imp	вед	вед	ве	lead	带领	WIKT-ORV	Wiktionary orv-conj/I; l-part велъ (дл > л)
+привести	VERB	verb-1	Perf	привед	привед	приве	bring, lead	引来	IVANOV-1990	prefixed вести
+везти	VERB	verb-1	Imp	вез	вез		transport	运送	WIKT-ORV	Wiktionary orv-conj/I
+привезти	VERB	verb-1	Perf	привез	привез		bring (by vehicle)	运来	IVANOV-1990	prefixed везти
+плести	VERB	verb-1	Imp	плет	плет	пле	weave	编织	IVANOV-1990	l-part плелъ
+брести	VERB	verb-1	Imp	бред	бред	бре	wade, wander	跋涉	IVANOV-1990	l-part брелъ
+красти	VERB	verb-1	Imp	крад	крад	кра	steal	偷窃	IVANOV-1990	l-part кралъ
+пасти	VERB	verb-1	Imp	пад	пад	па	fall	落下	IVANOV-1990	l-part палъ; homonym "graze" not included
+класти	VERB	verb-1	Imp	клад	клад	кла	put, place	放置	IVANOV-1990	l-part клалъ
+сѣсти	VERB	verb-1	Perf	сѣд	сѣд	сѣ	sit down	坐下	IVANOV-1990	l-part сѣлъ
+лѣзти	VERB	verb-1	Imp	лѣз	лѣз		climb	攀爬	IVANOV-1990	
+грызти	VERB	verb-1	Imp	грыз	грыз		gnaw	啃咬	IVANOV-1990	
+мести	VERB	verb-1	Imp	мет	мет	ме	sweep	扫	IVANOV-1990	l-part мелъ
+течи	VERB	verb-1	Imp	тек	тек		flow	流淌	IVANOV-1990	
+печи	VERB	verb-1	Imp	пек	пек		bake	烘烤	IVANOV-1990	
+мощи	VERB	verb-1	Imp	мог	мог		be able	能够	IVANOV-1990	imperative мози (second palatalisation)
+сѣщи	VERB	verb-1	Imp	сѣк	сѣк		cut, hew	砍	IVANOV-1990	
+лещи	VERB	verb-1	Perf	лег	ляг		lie down	躺下	IVANOV-1990	present stem ляг- (лягу, ляжеши); l-part леглъ
+влещи	VERB	verb-1	Imp	влек	влек		drag	拖	IVANOV-1990	
+жещи	VERB	verb-1	Imp	жег	жег		burn	烧	IVANOV-1990	
+чьсти	VERB	verb-1	Imp	чьт	чьт		read; honour	阅读	WIKT-ORV	Wiktionary orv-conj/I; aorist regularised to чьтохъ (template shows чьтхъ)
+двигнути	VERB	verb-2	Imp	двигну	двигн		move	移动	WIKT-ORV	Wiktionary orv-conj/II; lemma in canonical spelling (двигнѫти); present stem двигн-, PPP движенъ
+въздвигнути	VERB	verb-2	Perf	въздвигну	въздвигн		raise	举起	IVANOV-1990	prefixed двигнути
+гыбнути	VERB	verb-2	Imp	гыбну	гыбн		perish	灭亡	IVANOV-1990	often погыбнути
+погыбнути	VERB	verb-2	Perf	погыбну	погыбн		perish	灭亡	IVANOV-1990	
+съхнути	VERB	verb-2	Imp	съхну	съхн		dry (up)	变干	IVANOV-1990	
+усъхнути	VERB	verb-2	Perf	усъхну	усъхн		dry up	干枯	IVANOV-1990	prefixed съхнути
+тонути	VERB	verb-2	Imp	тону	тон		sink	下沉	IVANOV-1990	
+усъпнути	VERB	verb-2	Perf	усъпну	усъпн		fall asleep	入睡	IVANOV-1990	
+достигнути	VERB	verb-2	Perf	достигну	достигн		reach	达到	IVANOV-1990	
+въскрьснути	VERB	verb-2	Perf	въскрьсну	въскрьсн		rise again	复活	IVANOV-1990	
+минути	VERB	verb-2	Perf	мину	мин		pass, elapse	经过	IVANOV-1990	
+знати	VERB	verb-3t	Imp	зна	зна		know	知道	WIKT-ORV	Wiktionary orv-conj/III
+познати	VERB	verb-3t	Perf	позна	позна		recognise, know	认识	IVANOV-1990	prefixed знати
+умѣти	VERB	verb-3t	Imp	умѣ	умѣ		know how	会	IVANOV-1990	
+имѣти	VERB	verb-3t	Imp	имѣ	имѣ		have	有	WIKT-ORV	Wiktionary orv-conj/III
+дѣлати	VERB	verb-3t	Imp	дѣла	дѣла		do, make	做	IVANOV-1990	
+съдѣлати	VERB	verb-3t	Perf	съдѣла	съдѣла		make, accomplish	做成	IVANOV-1990	prefixed дѣлати
+глаголати	VERB	verb-3t	Imp	глагола	глагол		speak, say	说	WIKT-ORV	Wiktionary orv-conj/III (j-present stem глагол-)
+изглаголати	VERB	verb-3t	Perf	изглагола	изглагол		utter	说出	WIKT-ORV	Wiktionary orv-conj/III
+читати	VERB	verb-3t	Imp	чита	чита		read	读	IVANOV-1990	
+послушати	VERB	verb-3t	Perf	послуша	послуша		listen to, obey	听从	IVANOV-1990	
+вѣровати	VERB	verb-3t	Imp	вѣрова	вѣру		believe	信仰	WIKT-ORV	Wiktionary orv-conj/III; present stem вѣру-
+даровати	VERB	verb-3t	Perf	дарова	дару		grant	赐予	IVANOV-1990	-овати: present stem дару-
+миловати	VERB	verb-3t	Imp	милова	милу		have mercy, caress	怜悯	IVANOV-1990	-овати: present stem милу-
+цѣловати	VERB	verb-3t	Imp	цѣлова	цѣлу		kiss	亲吻	IVANOV-1990	-овати: present stem цѣлу-
+именовати	VERB	verb-3t	Imp	именова	имену		name	命名	IVANOV-1990	-овати: present stem имену-
+ковати	VERB	verb-3t	Imp	кова	ку		forge	锻造	IVANOV-1990	-овати: present stem ку-
+бити	VERB	verb-3t	Imp	би	би		beat	打	WIKT-ORV	Wiktionary orv-conj/III
+убити	VERB	verb-3t	Perf	уби	уби		kill	杀	IVANOV-1990	prefixed бити
+крыти	VERB	verb-3t	Imp	кры	кры		cover	覆盖	IVANOV-1990	
+покрыти	VERB	verb-3t	Perf	покры	покры		cover	覆盖	IVANOV-1990	prefixed крыти
+отъкрыти	VERB	verb-3t	Perf	отъкры	отъкры		open	打开	WIKT-ORV	Wiktionary orv-conj/III (отъкрꙑти); canonical spelling
+съкрыти	VERB	verb-3t	Perf	съкры	съкры		hide	隐藏	WIKT-ORV	Wiktionary orv-conj/III (съкрꙑти); canonical spelling
+писати	VERB	verb-3t	Imp	писа	пис		write	写	IVANOV-1990	j-present stem пис-
+написати	VERB	verb-3t	Perf	написа	напис		write down	写下	IVANOV-1990	prefixed писати
+казати	VERB	verb-3t	Imp	каза	каз		say, order	说	IVANOV-1990	j-present stem каз-
+показати	VERB	verb-3t	Perf	показа	показ		show	展示	IVANOV-1990	prefixed казати
+сказати	VERB	verb-3t	Perf	сказа	сказ		tell, say	讲述	IVANOV-1990	
+мазати	VERB	verb-3t	Imp	маза	маз		smear, anoint	涂抹	IVANOV-1990	j-present stem маз-
+плакати	VERB	verb-3t	Imp	плака	плак		weep	哭泣	IVANOV-1990	j-present stem плак-
+вязати	VERB	verb-3t	Imp	вяза	вяз		bind	捆	IVANOV-1990	j-present stem вяз-
+рѣзати	VERB	verb-3t	Imp	рѣза	рѣз		cut	切	IVANOV-1990	j-present stem рѣз-
+чесати	VERB	verb-3t	Imp	чеса	чес		comb	梳	IVANOV-1990	j-present stem чес-
+тесати	VERB	verb-3t	Imp	теса	тес		hew	削	IVANOV-1990	j-present stem тес-
+лизати	VERB	verb-3t	Imp	лиза	лиз		lick	舔	IVANOV-1990	j-present stem лиз-
+бороти	VERB	verb-3t	Imp	боро	бор		fight	战斗	WIKT-ORV	Wiktionary orv-conj/III (j-present stem бор-)
+сыпати	VERB	verb-3t	Imp	сыпа	сып		pour, strew	撒	IVANOV-1990	j-present stem сып- (labial + л)
+алкати	VERB	verb-3t	Imp	алка	алк		be hungry	饥饿	IVANOV-1990	j-present stem алк-
+страдати	VERB	verb-3t	Imp	страда	страда		suffer	受苦	IVANOV-1990	
+рыдати	VERB	verb-3t	Imp	рыда	рыда		weep, lament	痛哭	IVANOV-1990	
+пытати	VERB	verb-3t	Imp	пыта	пыта		ask, question	询问	IVANOV-1990	
+испытати	VERB	verb-3t	Perf	испыта	испыта		test, examine	考验	IVANOV-1990	
+отъвѣщати	VERB	verb-3t	Imp	отъвѣща	отъвѣща		answer	回答	IVANOV-1990	
+разумѣти	VERB	verb-3n	Imp	разумѣ	разумѣ		understand	理解	WIKT-ORV	Wiktionary orv-conj/III with n=1 (past passive -нъ)
+поразумѣти	VERB	verb-3t	Perf	поразумѣ	поразумѣ		understand, realise	明白	WIKT-ORV	Wiktionary orv-conj/III
+обращати	VERB	verb-3t	Imp	обраща	обраща		turn	转动	WIKT-ORV	Wiktionary orv-conj/III
+ходити	VERB	verb-4	Imp	ходи	ходи		walk, go	走	IVANOV-1990	
+приходити	VERB	verb-4	Imp	приходи	приходи		come	来到	IVANOV-1990	prefixed ходити
+любити	VERB	verb-4	Imp	люби	люби		love	爱	IVANOV-1990	
+просити	VERB	verb-4	Imp	проси	проси		ask, request	请求	IVANOV-1990	
+попросити	VERB	verb-4	Perf	попроси	попроси		ask, request	请求	IVANOV-1990	prefixed просити
+носити	VERB	verb-4	Imp	носи	носи		carry	携带	IVANOV-1990	
+приносити	VERB	verb-4	Imp	приноси	приноси		bring	带来	IVANOV-1990	prefixed носити
+судити	VERB	verb-4	Imp	суди	суди		judge	审判	IVANOV-1990	
+осудити	VERB	verb-4	Perf	осуди	осуди		condemn	定罪	IVANOV-1990	prefixed судити
+хвалити	VERB	verb-4	Imp	хвали	хвали		praise	赞美	IVANOV-1990	
+похвалити	VERB	verb-4	Perf	похвали	похвали		praise	称赞	IVANOV-1990	prefixed хвалити
+правити	VERB	verb-4	Imp	прави	прави		rule, direct	统治	WIKT-ORV	Wiktionary orv-conj/IV
+исправити	VERB	verb-4	Perf	исправи	исправи		correct, set right	改正	IVANOV-1990	prefixed правити
+съставити	VERB	verb-4	Perf	състави	състави		compose, put together	组成	WIKT-ORV	Wiktionary orv-conj/IV
+съставитися	VERB	verb-4	Perf	състави	състави		be composed	组成（反身）	WIKT-ORV	reflexive of съставити; ся is added to every form
+поставити	VERB	verb-4	Perf	постави	постави		place, set	放置	IVANOV-1990	
+оставити	VERB	verb-4	Perf	остави	остави		leave	留下	IVANOV-1990	
+творити	VERB	verb-4	Imp	твори	твори		create, make	创造	IVANOV-1990	
+створити	VERB	verb-4	Perf	створи	створи		create, make	创造	IVANOV-1990	
+сътворити	VERB	verb-4	Perf	сътвори	сътвори		create, make	创造	IVANOV-1990	
+ловити	VERB	verb-4	Imp	лови	лови		hunt, catch	捕捉	IVANOV-1990	
+купити	VERB	verb-4	Perf	купи	купи		buy	买	IVANOV-1990	
+платити	VERB	verb-4	Imp	плати	плати		pay	支付	IVANOV-1990	
+вѣрити	VERB	verb-4	Imp	вѣри	вѣри		believe	相信	IVANOV-1990	
+служити	VERB	verb-4	Imp	служи	служи		serve	服务	IVANOV-1990	
+учити	VERB	verb-4	Imp	учи	учи		teach	教	IVANOV-1990	
+научити	VERB	verb-4	Perf	научи	научи		teach, instruct	教会	IVANOV-1990	prefixed учити
+учитися	VERB	verb-4	Imp	учи	учи		learn	学习	IVANOV-1990	reflexive of учити; ся is added to every form
+родити	VERB	verb-4	Imp	роди	роди		give birth	生育	IVANOV-1990	
+породити	VERB	verb-4	Perf	породи	породи		give birth	生育	IVANOV-1990	prefixed родити
+водити	VERB	verb-4	Imp	води	води		lead	引导	IVANOV-1990	
+проводити	VERB	verb-4	Perf	проводи	проводи		escort, accompany	送别	IVANOV-1990	
+простити	VERB	verb-4	Perf	прости	прости		forgive	原谅	IVANOV-1990	
+славити	VERB	verb-4	Imp	слави	слави		glorify	颂扬	IVANOV-1990	
+прославити	VERB	verb-4	Perf	прослави	прослави		glorify	颂扬	IVANOV-1990	prefixed славити
+явити	VERB	verb-4	Perf	яви	яви		reveal, show	显现	IVANOV-1990	
+молити	VERB	verb-4	Imp	моли	моли		ask, beg	祈求	IVANOV-1990	
+молитися	VERB	verb-4	Imp	моли	моли		pray	祈祷	IVANOV-1990	reflexive of молити
+вередити	VERB	verb-4	Imp	вереди	вереди		harm, injure	伤害	WIKT-ORV	Wiktionary orv-conj/IV
+волочити	VERB	verb-4	Imp	волочи	волочи		drag	拖	WIKT-ORV	Wiktionary orv-conj/IV
+съгрѣшити	VERB	verb-4	Perf	съгрѣши	съгрѣши		sin	犯罪	WIKT-ORV	Wiktionary orv-conj/IV
+хранити	VERB	verb-4	Imp	храни	храни		keep, guard	保存	IVANOV-1990	
+съхранити	VERB	verb-4	Perf	съхрани	съхрани		preserve, keep	保存	IVANOV-1990	prefixed хранити
+избавити	VERB	verb-4	Perf	избави	избави		deliver, save	拯救	IVANOV-1990	
+красити	VERB	verb-4	Imp	краси	краси		adorn	装饰	WIKT-ORV	Wiktionary orv-conj/IV
+быти	VERB	irr	Imp			бы	be	是	WIKT-ORV	Wiktionary orv-conj explicit; athematic
+ити	VERB	irr	Imp			шь	go	去	WIKT-ORV	Wiktionary orv-conj explicit; l-part шьлъ
+поити	VERB	irr	Perf			пошь	go, set off	前往	WIKT-ORV	Wiktionary orv-conj explicit; l-part пошьлъ
+речи	VERB	irr	Imp			рек	say, speak	说	WIKT-ORV	Wiktionary orv-conj explicit
+хотѣти	VERB	irr	Imp			хотѣ	want	想要	WIKT-ORV	Wiktionary orv-conj explicit; mixed conjugation

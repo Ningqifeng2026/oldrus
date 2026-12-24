@@ -32,7 +32,9 @@ from .features import (
 #: Reference keys that grammar rows may cite (must exist in docs/references.md).
 SOURCE_KEYS = frozenset({"WIKT-ORV", "IVANOV-1990", "ZALIZNYAK-2004"})
 
-POS_VALUES = frozenset({"NOUN", "ADJ", "PRON", "NUM"})
+POS_VALUES = frozenset({"NOUN", "ADJ", "PRON", "NUM", "VERB"})
+ASPECT_VALUES = frozenset({"Imp", "Perf"})
+STEM_NAMES = frozenset({"past", "pres", "lpart"})
 GENDER_VALUES = frozenset(member.value for member in Gender)
 
 LEMMA_COLUMNS = (
@@ -49,6 +51,24 @@ LEMMA_COLUMNS = (
 PARADIGM_COLUMNS = ("slot", "ending", "rule", "primary", "source")
 PRONOUN_COLUMNS = ("lemma", "pos", "slot", "form", "primary", "source")
 ALTERNATION_COLUMNS = ("rule_id", "operator", "pattern", "description", "source")
+#: M2 verb tables.  ``verbs.tsv`` is the verb lexicon (one row per verb);
+#: ``verb_paradigms/<class>.tsv`` are ending tables (slot, stem, ...);
+#: ``verb_forms.tsv`` holds explicit forms of the irregular verbs.
+VERB_COLUMNS = (
+    "lemma",
+    "pos",
+    "paradigm",
+    "aspect",
+    "stem_past",
+    "stem_pres",
+    "stem_lpart",
+    "gloss_en",
+    "gloss_zh",
+    "source",
+    "notes",
+)
+VERB_PARADIGM_COLUMNS = ("slot", "stem", "ending", "rule", "primary", "source")
+VERB_FORM_COLUMNS = ("lemma", "slot", "form", "primary", "source")
 
 _PRIMARY = {"0": False, "1": True}
 
@@ -112,6 +132,45 @@ class Alternation:
     description: str
     source: str
 
+
+@dataclass(frozen=True)
+class VerbParadigmRow:
+    """One slot of a verb ending table (``verb_paradigms/<class>.tsv``)."""
+
+    paradigm: str
+    slot: str
+    features: Morph
+    stem: str
+    ending: str
+    rule: str
+    primary: bool
+    source: str
+
+@dataclass(frozen=True)
+class VerbFormRow:
+    """One explicit form of an irregular verb (``verb_forms.tsv``)."""
+
+    lemma: str
+    slot: str
+    features: Morph
+    form: str
+    primary: bool
+    source: str
+
+@dataclass(frozen=True)
+class VerbStems:
+    """The three stems of one verb (``verbs.tsv``).
+
+    ``past`` feeds the aorist, imperfect, past participles and (by default)
+    the l-participle; ``pres`` feeds the present, imperative, present
+    participles and the class II imperfect; ``lpart`` is the l-participle
+    stem (it equals ``past`` unless the verb has a special one, e.g.
+    вести > велъ, быти > былъ).
+    """
+
+    past: str
+    pres: str
+    lpart: str
 
 @dataclass(frozen=True)
 class Form:
@@ -228,6 +287,9 @@ class Lexicon:
         self.paradigms = paradigms
         self.pronoun_rows = pronoun_rows
         self.alternations = alternations
+        self.verb_paradigms: Dict[str, Tuple[VerbParadigmRow, ...]] = {}
+        self.verb_stems: Dict[str, VerbStems] = {}
+        self.verb_forms: Dict[str, Tuple[VerbFormRow, ...]] = {}
         self._forms: Dict[str, Tuple[Form, ...]] = {}
         self._index: Optional[Dict[str, Tuple[Form, ...]]] = None
 
@@ -243,8 +305,11 @@ class Lexicon:
         lex = cls(root, {}, {}, {}, {})
         lex._load_alternations()
         lex._load_paradigms()
+        lex._load_verb_paradigms()
         lex._load_lemmas()
         lex._load_pronouns()
+        lex._load_verbs()
+        lex._load_verb_forms()
         lex._check_entries()
         return lex
 
@@ -448,10 +513,221 @@ class Lexicon:
                     )
             self.pronoun_rows[lemma] = tuple(rows)
 
+    def _load_verb_paradigms(self) -> None:
+        """Load ``verb_paradigms/*.tsv`` (one ending table per verb class)."""
+        directory = self.root / "verb_paradigms"
+        if not directory.is_dir():
+            raise TableError("verb_paradigms directory not found under %s" % self.root)
+        paths = sorted(directory.glob("*.tsv"))
+        if not paths:
+            raise TableError("verb_paradigms: no *.tsv tables under %s" % directory)
+        for path in paths:
+            name = path.stem
+            rows: List[VerbParadigmRow] = []
+            for line, rec in _read_tsv(path, VERB_PARADIGM_COLUMNS):
+                where = "verb_paradigms/%s:%d" % (path.name, line)
+                slot = rec["slot"].strip()
+                feats = _parse_slot(slot, where)
+                if feats.verb_form is None:
+                    raise TableError("%s: verb slot %r needs a VerbForm feature" % (where, slot))
+                stem = rec["stem"].strip()
+                if stem not in STEM_NAMES:
+                    raise TableError(
+                        "%s: stem must be one of %s, got %r"
+                        % (where, ", ".join(sorted(STEM_NAMES)), stem)
+                    )
+                if stem == "lpart" and name != "lpart":
+                    raise TableError(
+                        "%s: stem 'lpart' may only be used in verb_paradigms/lpart.tsv"
+                        % where
+                    )
+                ending = rec["ending"]
+                if ending and not orthography.is_canonical(ending):
+                    raise TableError(
+                        "%s: ending %r is not in the canonical alphabet" % (where, ending)
+                    )
+                rule = rec["rule"].strip()
+                if rule and rule not in self.alternations:
+                    raise TableError("%s: unknown alternation rule %r" % (where, rule))
+                rows.append(
+                    VerbParadigmRow(
+                        paradigm=name,
+                        slot=slot,
+                        features=feats,
+                        stem=stem,
+                        ending=ending,
+                        rule=rule,
+                        primary=_parse_primary(rec["primary"], where),
+                        source=_check_source(rec["source"], where),
+                    )
+                )
+            if not rows:
+                raise TableError("%s: no rows" % path.name)
+            by_slot: Dict[str, List[VerbParadigmRow]] = {}
+            for r in rows:
+                by_slot.setdefault(r.slot, []).append(r)
+            for slot, group in by_slot.items():
+                primaries = [r for r in group if r.primary]
+                if len(primaries) != 1:
+                    raise TableError(
+                        "%s: slot %s has %d primary rows (need exactly 1)"
+                        % (path.name, slot, len(primaries))
+                    )
+            self.verb_paradigms[name] = tuple(rows)
+        if "lpart" not in self.verb_paradigms:
+            raise TableError("verb_paradigms: the shared lpart table is missing")
+        for r in self.verb_paradigms["lpart"]:
+            if r.stem != "lpart" or r.features.verb_form is None or r.features.verb_form.value != "Part":
+                raise TableError(
+                    "verb_paradigms/lpart.tsv: every row must use stem 'lpart' "
+                    "and VerbForm=Part (got %s / %s)" % (r.stem, r.slot)
+                )
+            if r.features.gender is None or r.features.number is None:
+                raise TableError(
+                    "verb_paradigms/lpart.tsv: l-participle slot %s needs Number and Gender"
+                    % r.slot
+                )
+
+    def _load_verbs(self) -> None:
+        """Load ``verbs.tsv`` (verb lexicon + the three stems per verb)."""
+        path = self.root / "verbs.tsv"
+        if not path.exists():
+            raise TableError("verbs.tsv not found under %s" % self.root)
+        for line, rec in _read_tsv(path, VERB_COLUMNS):
+            where = "verbs.tsv:%d" % line
+            lemma = rec["lemma"]
+            if not orthography.is_canonical(lemma):
+                raise TableError(
+                    "%s: lemma %r is not in the canonical alphabet "
+                    "(or has stress marks / capitals)" % (where, lemma)
+                )
+            if lemma in self.entries:
+                raise TableError("%s: duplicate lemma %r" % (where, lemma))
+            if rec["pos"] != "VERB":
+                raise TableError(
+                    "%s: verbs.tsv rows must have pos VERB, got %r" % (where, rec["pos"])
+                )
+            paradigm = rec["paradigm"]
+            if paradigm != "irr" and paradigm not in self.verb_paradigms:
+                raise TableError("%s: unknown verb paradigm %r" % (where, paradigm))
+            aspect = rec["aspect"]
+            if aspect not in ASPECT_VALUES:
+                raise TableError(
+                    "%s: aspect must be one of %s, got %r"
+                    % (where, ", ".join(sorted(ASPECT_VALUES)), aspect)
+                )
+            past = rec["stem_past"].strip()
+            pres = rec["stem_pres"].strip()
+            lpart = rec["stem_lpart"].strip()
+            for label, value in (("stem_past", past), ("stem_pres", pres), ("stem_lpart", lpart)):
+                if value and not orthography.is_canonical(value):
+                    raise TableError(
+                        "%s: %s %r is not in the canonical alphabet" % (where, label, value)
+                    )
+            if paradigm == "irr":
+                if past or pres:
+                    raise TableError(
+                        "%s: irregular verb %r must leave stem_past and stem_pres empty"
+                        % (where, lemma)
+                    )
+                if not lpart:
+                    raise TableError(
+                        "%s: irregular verb %r needs stem_lpart (for the l-participle)"
+                        % (where, lemma)
+                    )
+                stems = VerbStems(past="", pres="", lpart=lpart)
+            else:
+                if not past:
+                    raise TableError("%s: %r needs stem_past" % (where, lemma))
+                stems = VerbStems(past=past, pres=pres or past, lpart=lpart or past)
+            if not rec["gloss_en"] or not rec["gloss_zh"]:
+                raise TableError("%s: %r needs both gloss_en and gloss_zh" % (where, lemma))
+            self.entries[lemma] = Entry(
+                lemma=lemma,
+                pos="VERB",
+                paradigm=paradigm,
+                gender=None,
+                aspect=aspect,
+                gloss_en=rec["gloss_en"],
+                gloss_zh=rec["gloss_zh"],
+                source=_check_source(rec["source"], where),
+                notes=rec["notes"],
+            )
+            self.verb_stems[lemma] = stems
+
+    def _load_verb_forms(self) -> None:
+        """Load ``verb_forms.tsv`` (explicit forms of the irregular verbs)."""
+        path = self.root / "verb_forms.tsv"
+        if not path.exists():
+            raise TableError("verb_forms.tsv not found under %s" % self.root)
+        buckets: Dict[str, List[VerbFormRow]] = {}
+        for line, rec in _read_tsv(path, VERB_FORM_COLUMNS):
+            where = "verb_forms.tsv:%d" % line
+            lemma = rec["lemma"]
+            entry = self.entries.get(lemma)
+            if entry is None or entry.pos != "VERB":
+                raise TableError("%s: %r is not a verb in verbs.tsv" % (where, lemma))
+            if entry.paradigm != "irr":
+                raise TableError(
+                    "%s: %r has regular paradigm %r and must not have rows here"
+                    % (where, lemma, entry.paradigm)
+                )
+            slot = rec["slot"].strip()
+            feats = _parse_slot(slot, where)
+            if feats.verb_form is None:
+                raise TableError("%s: slot %r needs a VerbForm feature" % (where, slot))
+            if feats.verb_form.value == "Part" and feats.gender is not None:
+                raise TableError(
+                    "%s: l-participle forms are generated from stem_lpart, not listed here"
+                    % where
+                )
+            form = rec["form"].strip()
+            if not orthography.is_canonical(form):
+                raise TableError(
+                    "%s: form %r is not in the canonical alphabet" % (where, form)
+                )
+            buckets.setdefault(lemma, []).append(
+                VerbFormRow(
+                    lemma=lemma,
+                    slot=slot,
+                    features=feats,
+                    form=form,
+                    primary=_parse_primary(rec["primary"], where),
+                    source=_check_source(rec["source"], where),
+                )
+            )
+        for lemma, rows in buckets.items():
+            by_slot: Dict[str, List[VerbFormRow]] = {}
+            for r in rows:
+                by_slot.setdefault(r.slot, []).append(r)
+            for slot, group in by_slot.items():
+                primaries = [r for r in group if r.primary]
+                if len(primaries) != 1:
+                    raise TableError(
+                        "verb_forms.tsv: %s %s has %d primary rows (need exactly 1)"
+                        % (lemma, slot, len(primaries))
+                    )
+            self.verb_forms[lemma] = tuple(rows)
+
     def _check_entries(self) -> None:
         from . import nominal  # local import: nominal depends on these dataclasses
 
         for lemma, entry in self.entries.items():
+            if entry.pos == "VERB":
+                if entry.paradigm == "irr":
+                    if lemma not in self.verb_forms:
+                        raise TableError(
+                            "verbs.tsv: irregular verb %r has no rows in verb_forms.tsv"
+                            % lemma
+                        )
+                elif lemma in self.verb_forms:
+                    raise TableError(
+                        "verb_forms.tsv: %r has regular paradigm %r but explicit forms"
+                        % (lemma, entry.paradigm)
+                    )
+                continue
+            if lemma in self.verb_stems:
+                raise TableError("verbs.tsv: %r is not a VERB" % lemma)
             if entry.paradigm == "pron":
                 if lemma not in self.pronoun_rows:
                     raise TableError(
@@ -477,15 +753,20 @@ class Lexicon:
         try:
             return self.entries[lemma]
         except KeyError:
-            raise KeyError("unknown lemma %r (not in the M1 lexicon)" % lemma) from None
+            raise KeyError("unknown lemma %r (not in the lexicon)" % lemma) from None
 
     def all_forms(self, lemma: str) -> Tuple[Form, ...]:
         """Every generated form of ``lemma`` (cached)."""
         if lemma not in self._forms:
-            from . import nominal
-
             entry = self.entry(lemma)
-            self._forms[lemma] = tuple(nominal.build_forms(self, entry))
+            if entry.pos == "VERB":
+                from . import verbal
+
+                self._forms[lemma] = tuple(verbal.build_forms(self, entry))
+            else:
+                from . import nominal
+
+                self._forms[lemma] = tuple(nominal.build_forms(self, entry))
         return self._forms[lemma]
 
     def index(self) -> Dict[str, Tuple[Form, ...]]:
@@ -529,6 +810,9 @@ class Lexicon:
             "paradigms": len(self.paradigms),
             "paradigm_rows": sum(len(rows) for rows in self.paradigms.values()),
             "pronoun_rows": sum(len(rows) for rows in self.pronoun_rows.values()),
+            "verb_paradigms": len(self.verb_paradigms),
+            "verb_paradigm_rows": sum(len(rows) for rows in self.verb_paradigms.values()),
+            "verb_form_rows": sum(len(rows) for rows in self.verb_forms.values()),
             "alternations": len(self.alternations),
             "forms": forms,
             "surface_forms": len(self.index()),
