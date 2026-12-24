@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+build/
+*.egg-info/
+dist/
+.idea/
+.vscode/
+.DS_Store
+# Third-party evaluation corpora are downloaded, never committed (see docs/design.md §8)
+eval_data/
+*.sqlite
+*.sqlite-journal

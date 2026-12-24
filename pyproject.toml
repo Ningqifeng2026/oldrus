@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oldrus"
+version = "0.0.1"
+description = "oldrus — a declarative Old Russian (11th–14th c.) morphology engine: an executable grammar with sourced paradigms, generation and analysis, evaluated on UD Old East Slavic data"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Ningqifeng2026" }]
+keywords = ["old-russian", "old-east-slavic", "historical-linguistics", "morphology", "inflection", "declension", "conjugation", "nlp", "lean4", "digital-humanities"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Natural Language :: English",
+  "Natural Language :: Chinese (Simplified)",
+  "Topic :: Education",
+  "Topic :: Text Processing :: Linguistic",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+oldrus = "oldrus.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Ningqifeng2026/oldrus"
+Repository = "https://github.com/Ningqifeng2026/oldrus"
+Issues = "https://github.com/Ningqifeng2026/oldrus/issues"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
