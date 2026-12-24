@@ -5,16 +5,19 @@ and analyse inflected forms from a small, cited, executable grammar.
 
 [![CI](https://github.com/Ningqifeng2026/oldrus/actions/workflows/ci.yml/badge.svg)](https://github.com/Ningqifeng2026/oldrus/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)
-![Status: M2](https://img.shields.io/badge/status-M2%20nominal%20%2B%20verbal%20engine-green.svg)
+![Status: M3](https://img.shields.io/badge/status-M3%20evaluation%20%2B%20exports-green.svg)
 
-> **Status: M2 (v0.2.0) — nominal engine + verbal engine.** Nouns, adjectives,
-> pronouns, the numerals 1–4, and verbs are generated and analysed from sourced
-> paradigm tables: 371 lexemes (242 nominal + 129 verbs), 16 nominal paradigms
-> (513 rows), 6 verb paradigm files (194 rows), 741 explicit pronoun/numeral
-> forms, 199 explicit irregular verb forms, 13 536 generated forms.
-> Evaluation on treebank data is still planned (M3), as is the Lean layer (M4).
+> **Status: M3 (v0.3.0) — evaluation + exports.** The engine (371 lexemes:
+> 242 nominal + 129 verbs, 13 536 generated forms) is now scored against the
+> UD Old East Slavic (Birchbark) treebank with a reproducible harness
+> (`oldrus eval`, data fetched by `scripts/fetch_eval.py`, nothing bundled),
+> and the lexicon can be exported as JSON or TSV for downstream tools
+> (`oldrus export`). On the 2 399 covered tokens the engine generates the
+> gold form in 58.6 % of cases (features micro-F1 93.7 %); coverage of the
+> treebank is 16.9 % because the lexicon is small — see
+> [`docs/eval-birchbark.md`](docs/eval-birchbark.md). The Lean layer is M4.
 
-## What it does (M2)
+## What it does (M3)
 
 | | available | what |
 | --- | --- | --- |
@@ -23,7 +26,8 @@ and analyse inflected forms from a small, cited, executable grammar.
 | **Explore** | ✅ M1 | full generated paradigm of any lexicon lemma (`oldrus paradigm конь`) |
 | **Verbs** | ✅ M2 | present, imperative (incl. 1du/1pl cohortative), aorist, imperfect, l-participle, participles, dual; athematic irregulars; aspect pairs; analytic perfect/pluperfect (`oldrus phrase`) |
 | **Normalise input** | ✅ M1 | stress marks stripped, `оу → у`, `ꙗ/ѧ → я`, `ѫ → у`, `ꙑ → ы`, `і → и`; applied folds reported |
-| **Evaluate** | planned M3 | token-level evaluation on UD Old East Slavic Birchbark, with a stated protocol |
+| **Evaluate** | ✅ M3 | token-level evaluation on UD Old East Slavic Birchbark: coverage, analysis recall, generation accuracy, feature F1, strata, error categories (`oldrus eval`) |
+| **Export** | ✅ M3 | lexicon + forms as JSON or TSV for downstream tools (`oldrus export`) |
 | **Verify** | planned M4 | Lean 4 model of Havlík's law (yer fall/vocalisation) + differential tests |
 
 Design principles: deterministic, no model weights, no network access at
@@ -88,7 +92,34 @@ pronoun/numeral rows: 741
 explicit verb forms: 199
 alternations: 14
 generated forms: 13536 (7558 distinct surface forms)
+
+$ python scripts/fetch_eval.py                 # one-off: pin + download UD Birchbark
+$ oldrus eval --data eval_data/UD_Old_East_Slavic-Birchbark
+Dataset : UniversalDependencies/UD_Old_East_Slavic-Birchbark @ 4a0032d6194b
+          splits dev=10114, test=10124, train=9438; 29676 tokens, 14228 scored, 1197 documents
+Coverage (gold lemma in the core lexicon)
+  overall            16.9% (2399/14228)
+  ...
+Generation on gold (lemma, FEATS)
+  accuracy           58.6% (1308/2233)
+  ...
+Features (micro, covered tokens)
+  best candidate     P 94.3%  R 93.0%  F1 93.7%
+  first candidate    P 76.3%  R 75.2%  F1 75.7%
+
+$ oldrus export --format tsv --lemma вълкъ
+lemma	pos	paradigm	form	slot	primary	rule	source
+вълкъ	NOUN	o-m	вълкъ	Case=Nom|Number=Sing	1		WIKT-ORV
+...
+
+$ oldrus export --format json --out oldrus-lexicon.json
+$ oldrus export --format tsv --table lemmas --out oldrus-lemmas.tsv
 ```
+
+`eval` options: `--data DIR` (default `eval_data/UD_Old_East_Slavic-Birchbark`),
+`--split train|dev|test` (repeatable; default all three), `--examples N`,
+`--json`, `--out FILE`. `export` options: `--format json|tsv`, `--table
+forms|lemmas` (TSV), `--pos`, `--lemma` (repeatable), `--out FILE`.
 
 `generate` options: `--case` (Nom Acc Gen Dat Ins Loc Voc), `--number`
 (Sing Dual Plur), `--gender` (Masc Fem Neut; adjectives, pronouns, numerals,
@@ -135,6 +166,16 @@ hits[0].lemma, hits[0].features.to_slot(), hits[0].paradigm, hits[0].rule
 
 len(analyze("вълкъ"))    # 3: Nom.Sg, Acc.Sg, Gen.Pl (same surface form)
 len(analyze("хожаше"))   # 2 lines: aorist rule iv_1 and imperfect rule iv_impf
+
+# M3: evaluation and exports
+from oldrus import evaluate, format_report, export_json, export_tsv_forms
+
+report = evaluate("eval_data/UD_Old_East_Slavic-Birchbark")   # dict, JSON-serialisable
+print(format_report(report))                                  # human-readable summary
+report["coverage"]["rate"], report["generation"]["accuracy"]  # 0.1686, 0.5858
+
+payload = export_json(pos=["VERB"])        # {"format": "oldrus-export/1", "entries": [...]}
+tsv = export_tsv_forms(lemmas=["вълкъ"])   # "lemma\tpos\tparadigm\tform\tslot\tprimary\trule\tsource\n..."
 ```
 
 Errors are explicit: unknown lemma, unknown feature/value, a feature that
@@ -185,16 +226,19 @@ Slavic variant `одинъ` is not listed separately). Limitations are discussed
 ## Quality checks
 
 ```bash
-python -m pytest tests -q        # 103 tests
+python -m pytest tests -q        # 132 tests
 oldrus info
 oldrus features --demo
+python scripts/fetch_eval.py && oldrus eval --data eval_data/UD_Old_East_Slavic-Birchbark
 ```
 
 Tests cover the feature model, orthographic folds, structural validation of
 every table (with deliberate corruption cases), examples for each nominal and
 verbal class, irregulars, reflexives, periphrastic perfect/pluperfect,
 generation errors, analysis syncretism/homography and provenance, the full
-generate → analyse round trip over all 13 536 forms, and the CLI.
+generate → analyse round trip over all 13 536 forms, the CLI, the evaluation
+harness (UD parsing, normalisation, UD→engine mapping, metrics on a toy
+treebank, error categories) and the JSON/TSV exports.
 
 ## Roadmap
 
@@ -203,7 +247,7 @@ generate → analyse round trip over all 13 536 forms, and the CLI.
 | **M0** ✅ | 0.0.1 | Design record, prior-art survey, feature model, CLI stub, CI |
 | **M1** ✅ | 0.1.0 | Nouns, adjectives, pronouns, numerals 1–4; 242-lemma lexicon; `analyze` / `generate` / `paradigm` / `lexicon` |
 | **M2** ✅ | 0.2.0 | Verbs: present, imperative, aorist, imperfect, perfect/pluperfect, participles, dual; athematic verbs; 129 verb lemmas; aspect pairs |
-| M3 | 0.3.0 | Evaluation on UD Old East Slavic Birchbark; PyPI publication; JSON/TSV exports |
+| **M3** ✅ | 0.3.0 | Evaluation on UD Old East Slavic Birchbark (`oldrus eval`, report in `docs/eval-birchbark.md`); JSON/TSV exports; packaging for PyPI |
 | M4 | 0.4.0 | Lean 4 verification of the Havlík's-law fragment; late-orthography layer |
 
 Details, scope boundaries and acceptance criteria: [`docs/design.md`](docs/design.md).
@@ -213,6 +257,9 @@ Release notes: [`docs/releases/`](docs/releases/).
 
 - [Design record](docs/design.md) — scope, orthography conventions, feature
   model, executable-grammar format, evaluation and Lean plan, milestones.
+- [Evaluation report](docs/eval-birchbark.md) — results on UD Old East Slavic
+  (Birchbark): coverage, analysis/generation accuracy, feature F1, strata,
+  error analysis, limitations, follow-ups.
 - [Prior art survey](docs/research/prior-art.md) — existing Old Russian / Old
   Church Slavonic morphology resources, licences, and the gap.
 - [References](docs/references.md) — citation keys with verification status.
@@ -262,19 +309,24 @@ offline use, provenance, and teachability.
 Birchbark 树库上做可复现评测（数据用脚本下载，不随仓库分发）；M4 用 Lean 4
 形式化并机器验证哈夫利克定律（弱化元音脱落）片段。
 
-现状：**M2（v0.2.0）——名词性词形 + 动词引擎**。名词性部分覆盖名词（14 个
-历史变格类）、形容词（硬/软，短尾/长尾）、代词与 1–4 的数词；动词部分覆盖
-现在时、命令式（含 1 双/复数共同式）、不定过去时、未完成过去时、l-分词、
-现在/过去主动与被动分词、双数，以及分析型的完成时与愈过去时（`oldrus phrase`）。
-词库 371 个词元（名词 206、形容词 21、代词 11、数词 4、动词 129），16 个名词
-范式（513 行）、6 个动词范式文件（194 行）、741 行代词/数词显式形式、199 行
-不规则动词显式形式，共生成 13 536 个形式（7 558 个不同表面形式）。命令示例：
-`oldrus generate нести --tense Pres --person 3 --number Plur`（→ `несуть`）、
+现状：**M3（v0.3.0）——评测与导出**。在 M1 名词性词形（名词 206、形容词 21、
+代词 11、数词 4；16 个范式 513 行）与 M2 动词引擎（129 个动词、6 个动词范式
+文件 194 行，13 536 个生成形式）之上，新增：
+① 评测框架 `oldrus eval`：对 UD Old East Slavic (Birchbark) 树库（29 676 词次、
+1 197 篇文书，脚本按提交哈希下载并校验 SHA-256，不随仓库分发）计算覆盖率、
+分析召回、生成准确率、特征 micro-F1，并按年代/词类/格/数/变格类分层，附错误
+分类与最常缺失词元。在 2 399 个被覆盖词次上生成准确率 58.6 %、特征 F1 93.7 %
+（首选候选 75.7 %），树库覆盖率 16.9 %（不含专名 20.6 %）——瓶颈在词库规模；
+完整报告见 [`docs/eval-birchbark.md`](docs/eval-birchbark.md)。
+② 导出 `oldrus export`：词库与全部形式导出为 JSON 或 TSV（forms / lemmas 两张表），
+可按词类、词元过滤，供下游工具使用。
+命令示例：`oldrus generate нести --tense Pres --person 3 --number Plur`（→ `несуть`）、
 `oldrus generate ходити --tense Impf --person 3 --number Sing`（→ `хожаше`）、
 `oldrus phrase нести --tense Perf --person 1 --number Sing --gender Masc`
-（→ `неслъ есмь`）、`oldrus paradigm знати --number Sing`、
-`oldrus analyze несоша`（→ 不定过去时 3 复）、`oldrus lexicon --stats`。
-尚未覆盖：词干内部弱化元音脱落（M4）、树库评测（M3）、口音与条件式。
+（→ `неслъ есмь`）、`oldrus analyze несоша`（→ 不定过去时 3 复）、
+`oldrus lexicon --stats`、`python scripts/fetch_eval.py` + `oldrus eval`、
+`oldrus export --format tsv --lemma вълкъ`。
+尚未覆盖：词干内部弱化元音脱落（M4）、口音与条件式、古诺夫哥罗德方言词尾变体。
 范式数据来自英文维基词典古东斯拉夫语变格/变位模板与历史语法（每行有 `source`）。
 维基模板输出的是古教会斯拉夫语式拼写，本引擎按东斯拉夫语拼写输出缩约的
 未完成过去时 `-ахъ/-яхъ`、`-ть`、`-ша`，并依历史语法从现在时词干构造

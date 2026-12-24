@@ -250,7 +250,7 @@ spelling `я` → `а` (`волочать`, `съгрѣшать`), 4 aorist 3pl 
 2 jotated `ѥ/ѭ` → `е/ю` (`крыеть`, `крыють`), 1 `двигнути` past active
 participle (`двигнувъ` vs template `двигнъ`).
 
-## 6. Public API and CLI (implemented in M1, extended in M2)
+## 6. Public API and CLI (implemented in M1, extended in M2 and M3)
 
 ```python
 from oldrus import (analyze, generate, generate_all, Morph, Case, Number,
@@ -270,6 +270,12 @@ generate("ходити", tense=Tense.IMPF, person=Person.THIRD,
          number=Number.SING, mood=Mood.IND)                           # "хожаше"
 periphrastic("нести", "Perf", 1, "Sing", "Masc")   # "неслъ есмь"
 periphrastic("нести", "Plup", 3, "Plur", "Fem")    # "неслы бѣаша"
+# M3
+from oldrus import evaluate, format_report, export_json, export_tsv_forms
+report = evaluate("eval_data/UD_Old_East_Slavic-Birchbark")   # dict, JSON-serialisable
+print(format_report(report))                                  # human summary
+export_json()                                                 # {"format": "oldrus-export/1", "entries": [...]}
+export_tsv_forms(pos=["VERB"])                                # TSV text
 ```
 
 `generate` raises `GenerationError` (unknown lemma/feature/value, feature not
@@ -288,13 +294,15 @@ oldrus paradigm LEMMA [--number N] [--json]
 oldrus lexicon [--stats] [--json]
 oldrus features [--demo]
 oldrus info
-oldrus eval --data eval_data/UD_Old_East_Slavic-Birchbark [--json]   # M3
+oldrus eval [--data DIR] [--split train|dev|test]... [--examples N] [--json] [--out FILE]   # M3
+oldrus export [--format json|tsv] [--table forms|lemmas] [--pos POS] [--lemma LEMMA] [--out FILE]   # M3
 ```
 
 All examples above are exercised by `tests/test_generate_analyze.py` and
-`tests/test_cli.py` (v0.2.0, 103 tests green). `oldrus info` and
+`tests/test_cli.py` (v0.3.0, 132 tests green). `oldrus info` and
 `oldrus features [--demo]` existed at M0; nominal commands M1; verb flags,
-`phrase` and verb-aware `paradigm`/`analyze`/`lexicon`/`info` M2.
+`phrase` and verb-aware `paradigm`/`analyze`/`lexicon`/`info` M2; `eval` and
+`export` M3.
 
 ## 7. Code layout
 
@@ -311,17 +319,19 @@ oldrus/
 │  ├─ verbal.py        ✅M2  verb stems/forms, l-participle, periphrastic perfect/pluperfect
 │  ├─ generate.py      ✅M1+M2  generation pipeline (+GenerationError, generate_all)
 │  ├─ analyze.py       ✅M1+M2  analysis pipeline (normalisation + index), analyze_with_normalization
-│  ├─ evaluate.py      M3  UD mapping and metrics
-│  ├─ cli.py           ✅M0–M2  analyze/generate/phrase/paradigm/lexicon + info/features
+│  ├─ evaluate.py      ✅M3  UD CoNLL-U reader, UD→engine mapping, metrics, error analysis
+│  ├─ export.py        ✅M3  JSON / TSV exports of the lexicon (forms, lemmas)
+│  ├─ cli.py           ✅M0–M3  analyze/generate/phrase/paradigm/lexicon + info/features + eval/export
 │  └─ __main__.py
 ├─ lean/               M4  Lean 4 project (lakefile.lean, OldRus/Havlik.lean)
-├─ scripts/            M3  fetch_eval.py (downloads UD data; nothing bundled)
-├─ tests/              M0–M2  5 files, 103 tests
+├─ scripts/            ✅M3  fetch_eval.py (downloads UD data; nothing bundled)
+├─ tests/              M0–M3  7 files, 132 tests
 └─ docs/
    ├─ design.md
+   ├─ eval-birchbark.md  ✅M3  evaluation report (coverage, accuracy, error analysis)
    ├─ references.md
    ├─ research/prior-art.md
-   └─ releases/        per-release notes (v0.0.1.md, v0.1.0.md, v0.2.0.md)
+   └─ releases/        per-release notes (v0.0.1.md, v0.1.0.md, v0.2.0.md, v0.3.0.md)
 ```
 
 Licensing: code (`src/`, `scripts/`, `tests/`) is MIT. Grammar tables
@@ -329,7 +339,16 @@ Licensing: code (`src/`, `scripts/`, `tests/`) is MIT. Grammar tables
 Third-party evaluation data is never committed (`eval_data/` is git-ignored)
 and keeps its own licence.
 
-## 8. Evaluation protocol (M3)
+## 8. Evaluation protocol (M3, implemented)
+
+> **Status (v0.3.0):** implemented in `src/oldrus/evaluate.py` + `oldrus eval`,
+> data fetched by `scripts/fetch_eval.py`.  The run on UD Old East Slavic
+> (Birchbark) commit `4a0032d6` is reported in
+> [`docs/eval-birchbark.md`](eval-birchbark.md): coverage 16.9 % (20.6 %
+> without proper nouns), analysis recall 58.4 %, generation accuracy 58.6 %,
+> features micro-F1 93.7 % (best candidate) / 75.7 % (first candidate).  One
+> deviation from the plan below: the treebank does not annotate the find-site,
+> so the "find-site group" stratum is replaced by a document-level stratum.
 
 - **Primary data**: `UD_Old_East_Slavic-Birchbark` (CC BY-SA 4.0). A fetch
   script downloads the upstream treebank into `eval_data/`, records the
@@ -391,7 +410,7 @@ Sketch:
 | M0 ✅ | 0.0.1 | Skeleton: design record, prior-art survey, feature model, CLI stub, CI | Tests + CI green; docs committed (done 2026-12-23) |
 | M1 ✅ | 0.1.0 | Nominal engine: nouns, adjectives, pronouns, numerals 1–4; core lexicon (242 lemmas); `analyze`/`generate`/`paradigm`/`lexicon` CLI; table validation; round-trip property tests | 71 tests green; every table row sourced; README usage examples work; release notes (done 2026-12-23) |
 | M2 ✅ | 0.2.0 | Verbal engine: present, imperative, aorist, imperfect, l-participle/perfect/pluperfect, participles, dual; athematic verbs; 129 verb lemmas; aspect pairs | 103 tests green; every table row sourced; README usage examples work; coverage table in `docs/releases/v0.2.0.md`; release notes (done 2026-12-23) |
-| M3 | 0.3.0 | Evaluation on UD Birchbark (fetch script, report with coverage/accuracy/error analysis); PyPI publication; exports (JSON/TSV for downstream tools) | Reproducible `oldrus eval`; report committed under `docs/`; PyPI install works; release notes |
+| M3 ✅ | 0.3.0 | Evaluation on UD Birchbark (fetch script, report with coverage/accuracy/error analysis); exports (JSON/TSV for downstream tools); packaging for PyPI | 132 tests green; reproducible `oldrus eval` (fetch script pins commit + SHA-256); report `docs/eval-birchbark.md`; sdist+wheel build, `twine check` and clean-venv install verified; release notes (done 2026-12-24). PyPI upload itself needs the owner's token (the name `oldrus` is free on PyPI); command: `twine upload dist/*` |
 | M4 | 0.4.0 | Lean 4 Havlík model + golden vectors + Python `late` layer + differential tests + Lean CI | Theorems listed in §9 either proved or explicitly dropped; differential tests green; release notes |
 
 ## 11. Risks and open questions

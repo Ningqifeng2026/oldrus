@@ -4,6 +4,56 @@ All notable changes to `oldrus` are documented here. The project follows a
 milestone-based versioning: each milestone closes with a release whose notes
 are stored in `docs/releases/`.
 
+## [0.3.0] — 2026-12-24
+
+M3 — evaluation on UD Old East Slavic (Birchbark), JSON/TSV exports, packaging
+for PyPI.
+
+### Added
+- `src/oldrus/evaluate.py`: CoNLL-U reader (`read_conllu`, `load_treebank`,
+  `GoldToken`), evaluation-side normalisation (`eval_normalize`), lemma mapping
+  (`canonical_lemma`), UD→engine feature mapping (`gold_slot`), metrics and
+  strata (`evaluate`), report rendering (`format_report`).  Evaluates
+  coverage, analysis recall/precision, generation accuracy on gold
+  (lemma, FEATS), feature micro-F1, strata by period / POS / case / number /
+  declension class / document, and error categories.
+- `src/oldrus/export.py`: `export_json`, `export_tsv_forms`, `export_tsv_lemmas`,
+  `write_export` (`oldrus-export/1`), with `--pos` / `--lemma` filters.
+- `scripts/fetch_eval.py`: downloads `UD_Old_East_Slavic-Birchbark` at a pinned
+  commit into `eval_data/UD_Old_East_Slavic-Birchbark`, writes SHA-256
+  checksums to `MANIFEST.json`, `--verify` re-checks the copy.
+- CLI: `oldrus eval [--data DIR] [--split train|dev|test]... [--examples N]
+  [--json] [--out FILE]`; `oldrus export [--format json|tsv] [--table
+  forms|lemmas] [--pos POS] [--lemma LEMMA] [--out FILE]`.
+- `tests/test_evaluate.py` (21 tests) and `tests/test_export.py` (8 tests);
+  132 tests in total (103 → 132).
+- `docs/eval-birchbark.md` (evaluation report on commit `4a0032d6194b`,
+  2026-11-10) and `docs/releases/v0.3.0.md`.
+- CI: `eval` job (fetch treebank + `oldrus eval --json`, report uploaded as an
+  artifact); `export` smoke tests.
+- Package root re-exports `evaluate`, `format_report`, `export_json`,
+  `export_tsv_forms`, `export_tsv_lemmas`, `write_export`.
+
+### Results (lexicon 371 lemmas)
+- 29 676 tokens / 14 228 scored / 1 197 documents; coverage 16.9 % (20.6 %
+  without proper nouns); analysis recall@all 58.4 %; candidate precision
+  33.0 %; generation accuracy 58.6 %; features micro-F1 93.7 % (best
+  candidate) / 75.7 % (first candidate).
+- Generation errors: 386 stem alternations, 374 endings, 138 orthographic
+  variants, 27 slots not generated; unmodelled gold features 434 tokens.
+
+### Changed
+- `__version__` 0.2.0 → 0.3.0; `oldrus info` reports M3.
+- `docs/design.md` §6 (CLI/API), §7 (layout), §8 (evaluation implemented),
+  §10 (M3 closed); README status, examples and documentation list.
+
+### Notes
+- The treebank is not redistributed; `eval_data/` is ignored by git.
+- Find-site stratification is not possible (not annotated upstream); a
+  document-level stratum is reported instead.
+- PyPI upload pending the owner's token; sdist/wheel build, `twine check` and
+  clean-venv install were verified locally.
+
 ## [0.2.0] — 2026-12-23
 
 M2 — verbal engine: present, imperative (incl. 1du/1pl cohortative), aorist,

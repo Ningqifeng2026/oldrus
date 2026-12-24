@@ -32,9 +32,9 @@ def test_no_args_prints_help(capsys):
 def test_info(capsys):
     code, out, err = run(capsys, "info")
     assert code == 0
-    assert "oldrus 0.2.0" in out
-    assert "M2" in out
-    assert "nominal engine" in out and "verbal engine" in out
+    assert "oldrus 0.3.0" in out
+    assert "M3" in out
+    assert "evaluation" in out and "exports" in out
     assert "lexicon: 371 lemmas" in out
     assert "129 verbs" in out
     assert "6 verb paradigms" in out

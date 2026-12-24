@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oldrus"
-version = "0.2.0"
+version = "0.3.0"
 description = "oldrus — a declarative Old Russian (11th–14th c.) morphology engine: an executable grammar with sourced paradigms, generation and analysis, evaluated on UD Old East Slavic data"
 readme = "README.md"
 requires-python = ">=3.10"

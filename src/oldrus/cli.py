@@ -5,6 +5,7 @@ import argparse
 import json
 import platform
 import sys
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
 from . import __version__
@@ -117,13 +118,34 @@ def build_parser() -> argparse.ArgumentParser:
     le.add_argument("--stats", action="store_true", help="print counts instead of the lemma list")
     le.add_argument("--json", action="store_true", help="print JSON")
 
+    ev = sub.add_parser("eval", help="evaluate the engine on the UD Old East Slavic (Birchbark) treebank")
+    ev.add_argument("--data", default="eval_data/UD_Old_East_Slavic-Birchbark", metavar="DIR",
+                    help="treebank directory (default: eval_data/UD_Old_East_Slavic-Birchbark)")
+    ev.add_argument("--split", action="append", choices=("train", "dev", "test"), default=None,
+                    help="split to score (repeatable; default: all three)")
+    ev.add_argument("--examples", type=int, default=5, metavar="N",
+                    help="examples kept per error category (default: 5)")
+    ev.add_argument("--json", action="store_true", help="print the report as JSON")
+    ev.add_argument("--out", metavar="FILE", help="also write the report to FILE")
+
+    ex = sub.add_parser("export", help="export the lexicon (JSON or TSV) for downstream tools")
+    ex.add_argument("--format", dest="fmt", choices=("json", "tsv"), default="json",
+                    help="output format (default: json)")
+    ex.add_argument("--table", choices=("forms", "lemmas"), default="forms",
+                    help="TSV table (default: forms)")
+    ex.add_argument("--pos", action="append", default=None, metavar="POS",
+                    help="only this part of speech (repeatable)")
+    ex.add_argument("--lemma", action="append", default=None, metavar="LEMMA",
+                    help="only this lemma (repeatable)")
+    ex.add_argument("--out", metavar="FILE", help="write to FILE instead of stdout")
+
     return parser
 
 
 def _cmd_info() -> int:
     print("oldrus %s" % __version__)
     print("python %s" % platform.python_version())
-    print("milestone: M2 (v0.2.0) - nominal engine + verbal engine")
+    print("milestone: M3 (v0.3.0) - evaluation on UD Birchbark + exports")
     try:
         lex = load_lexicon()
         stats = lex.stats()
@@ -374,6 +396,44 @@ def _cmd_lexicon(stats: bool, as_json: bool) -> int:
     return 0
 
 
+def _cmd_eval(args: argparse.Namespace) -> int:
+    from .evaluate import evaluate, format_report
+
+    splits = tuple(args.split) if args.split else ("train", "dev", "test")
+    try:
+        report = evaluate(args.data, splits=splits, examples=args.examples)
+    except FileNotFoundError as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        print("hint: run `python scripts/fetch_eval.py` first", file=sys.stderr)
+        return 2
+    if args.json:
+        text = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True)
+    else:
+        text = format_report(report)
+    print(text)
+    if args.out:
+        Path(args.out).write_text(text + "\n", encoding="utf-8")
+    return 0
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    from .export import write_export
+
+    text = write_export(
+        load_lexicon(),
+        fmt=args.fmt,
+        table=args.table,
+        pos=args.pos,
+        lemmas=args.lemma,
+    )
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print("wrote %s" % args.out, file=sys.stderr)
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
 def _utf8_stdout() -> None:
     """Best-effort UTF-8 setup for redirected consoles (Windows cp9xx/ANSI)."""
     for stream in (sys.stdout, sys.stderr):
@@ -403,6 +463,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return _cmd_paradigm(args.lemma, args.number, args.json)
     if args.command == "lexicon":
         return _cmd_lexicon(args.stats, args.json)
+    if args.command == "eval":
+        return _cmd_eval(args)
+    if args.command == "export":
+        return _cmd_export(args)
     parser.print_help()
     return 0
 

@@ -1,10 +1,9 @@
 """oldrus — a declarative morphology engine for Old Russian (11th-14th c.).
 
-M2 (v0.2.0): verbal engine.  All 129 verbs (four regular conjugations plus
-the irregulars быти, ити, поити, речи, хотѣти) are generated and analysed
-from sourced tables: present, imperative, aorist, imperfect, l-participle,
-perfect/pluperfect phrases and four participles.
-Evaluation against UD Old East Slavic data lands in M3.
+M3 (v0.3.0): evaluation and exports.  ``evaluate`` scores the engine against
+the UD Old East Slavic (Birchbark) treebank (coverage, analysis, generation,
+feature F1, error categories); ``export_json`` / ``export_tsv_forms`` /
+``export_tsv_lemmas`` export the lexicon for downstream tools.
 
     >>> from oldrus import Morph, Case, Number, generate, analyze
     >>> generate("вълкъ", Morph(case=Case.LOC, number=Number.SING))
@@ -17,6 +16,8 @@ Evaluation against UD Old East Slavic data lands in M3.
 from __future__ import annotations
 
 from .analyze import analyze, analyze_with_normalization
+from .evaluate import evaluate, format_report
+from .export import export_json, export_tsv_forms, export_tsv_lemmas, write_export
 from .features import (
     Aspect,
     Case,
@@ -47,7 +48,7 @@ from .lexicon import (
 from .orthography import Normalized, normalize, stress_index, strip_stress
 from .verbal import periphrastic
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "Aspect",
@@ -73,8 +74,13 @@ __all__ = [
     "__version__",
     "analyze",
     "analyze_with_normalization",
+    "evaluate",
+    "export_json",
+    "export_tsv_forms",
+    "export_tsv_lemmas",
     "feature_table",
     "find_grammar_dir",
+    "format_report",
     "generate",
     "generate_all",
     "load_lexicon",
@@ -83,4 +89,5 @@ __all__ = [
     "set_feature_names",
     "stress_index",
     "strip_stress",
+    "write_export",
 ]
