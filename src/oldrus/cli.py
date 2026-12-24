@@ -1,7 +1,8 @@
-"""Command-line interface for oldrus (M1 nominal engine)."""
+"""Command-line interface for oldrus (M0-M4)."""
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 import json
 import platform
 import sys
@@ -24,7 +25,8 @@ from .features import (
     feature_table,
 )
 from .generate import GenerationError, generate, generate_all
-from .lexicon import Lexicon, TableError, load_lexicon
+from .lexicon import TableError, load_lexicon
+from .phonology import LAYERS, apply_layer
 from .verbal import periphrastic
 
 
@@ -91,6 +93,8 @@ def build_parser() -> argparse.ArgumentParser:
                     help="Fin|Inf|Part|Conv (verbs)")
     ge.add_argument("--all", dest="all_forms", action="store_true",
                     help="print every compatible row, including secondary variants")
+    ge.add_argument("--layer", choices=LAYERS, default="early",
+                    help="phonological layer: early (yers kept, default) or late (Havlík's law)")
     ge.add_argument("--json", action="store_true", help="print JSON")
 
     ph = sub.add_parser(
@@ -112,6 +116,8 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("lemma", help="dictionary form")
     pa.add_argument("--number", type=_enum_arg(Number, "number"), default=None, metavar="NUMBER",
                     help="only rows of this number")
+    pa.add_argument("--layer", choices=LAYERS, default="early",
+                    help="phonological layer: early (yers kept, default) or late (Havlík's law)")
     pa.add_argument("--json", action="store_true", help="print JSON")
 
     le = sub.add_parser("lexicon", help="list the lexemes or print lexicon statistics")
@@ -145,7 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
 def _cmd_info() -> int:
     print("oldrus %s" % __version__)
     print("python %s" % platform.python_version())
-    print("milestone: M3 (v0.3.0) - evaluation on UD Birchbark + exports")
+    print("milestone: M4 (v0.4.0) - phonological layers (Havlik's law) + Lean 4 model")
     try:
         lex = load_lexicon()
         stats = lex.stats()
@@ -250,9 +256,10 @@ def _query_kwargs(args: argparse.Namespace) -> Dict[str, Any]:
 def _cmd_generate(args: argparse.Namespace) -> int:
     lex = load_lexicon()
     kwargs = _query_kwargs(args)
+    layer = getattr(args, "layer", "early")
     try:
         if args.all_forms:
-            forms = generate_all(args.lemma, lexicon=lex, **kwargs)
+            forms = generate_all(args.lemma, lexicon=lex, layer=layer, **kwargs)
             if args.json:
                 print(json.dumps([f.to_dict() for f in forms], ensure_ascii=False, indent=2))
             else:
@@ -260,7 +267,7 @@ def _cmd_generate(args: argparse.Namespace) -> int:
                     mark = "primary" if f.primary else "secondary"
                     print("%s\t%s\t%s" % (f.form, f.features.to_slot(), mark))
             return 0
-        form = generate(args.lemma, lexicon=lex, **kwargs)
+        form = generate(args.lemma, lexicon=lex, layer=layer, **kwargs)
     except GenerationError as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2
@@ -314,7 +321,8 @@ def _cmd_phrase(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_paradigm(lemma: str, number: Optional[Number], as_json: bool) -> int:
+def _cmd_paradigm(lemma: str, number: Optional[Number], as_json: bool,
+                  layer: str = "early") -> int:
     lex = load_lexicon()
     try:
         entry = lex.entry(lemma)
@@ -324,6 +332,8 @@ def _cmd_paradigm(lemma: str, number: Optional[Number], as_json: bool) -> int:
         return 2
     if number is not None:
         forms = [f for f in forms if f.features.number is number]
+    if layer != "early":
+        forms = [replace(f, form=apply_layer(f.form, layer)) for f in forms]
     if as_json:
         print(json.dumps([f.to_dict() for f in forms], ensure_ascii=False, indent=2))
         return 0
@@ -460,7 +470,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.command == "phrase":
         return _cmd_phrase(args)
     if args.command == "paradigm":
-        return _cmd_paradigm(args.lemma, args.number, args.json)
+        return _cmd_paradigm(args.lemma, args.number, args.json, args.layer)
     if args.command == "lexicon":
         return _cmd_lexicon(args.stats, args.json)
     if args.command == "eval":

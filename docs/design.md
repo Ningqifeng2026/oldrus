@@ -1,7 +1,9 @@
 # oldrus — design record
 
-- Status: **M2** (verbal engine), `oldrus` 0.2.0, 2026-12-23; M1 (nominal
-  engine) 0.1.0 and M0 (skeleton) 0.0.1 done 2026-12-23
+- Status: **M4** (phonological layers: Havlík's law + Lean 4 model),
+  `oldrus` 0.4.0, 2026-12-24; M3 (evaluation on UD Birchbark + exports)
+  0.3.0, M2 (verbal engine) 0.2.0, M1 (nominal engine) 0.1.0 and M0
+  (skeleton) 0.0.1 done 2026-12-23
 - Related: [`research/prior-art.md`](research/prior-art.md), [`references.md`](references.md)
 - This is a living document; each milestone updates the relevant sections.
 
@@ -79,8 +81,10 @@ Positioning:
   - `early` (M1, default): yers written as in early manuscripts
     (`вълкъ`, `дьнь`, `отьць`).
   - `late` (M4): Havlík's law applied — weak yers dropped, strong `ъ → о`,
-    `ь → е` (`волк`, `день`, `отець/отец` — exact outputs fixed by the
-    formal model and cited). Selected with `layer="late"`.
+    `ь → е` (`вълкъ → волк`, `дьнь → ден`, `отьць → отец`, `сълньце →
+    солнце`; exact outputs fixed by the formal model in §9 and checked
+    against it on 78 golden vectors). `ѣ` stays `ѣ` in this layer. Selected
+    with `layer="late"` (`generate`/`generate_all`, CLI `--layer late`).
 - **Stress**: generated citation forms are unaccented; `stress_index(text)`
   returns the 1-based index of a stressed vowel (a base character followed
   by `U+0301`) — the same convention as `yasno-corpus` `lexicon.tsv`.
@@ -250,7 +254,7 @@ spelling `я` → `а` (`волочать`, `съгрѣшать`), 4 aorist 3pl 
 2 jotated `ѥ/ѭ` → `е/ю` (`крыеть`, `крыють`), 1 `двигнути` past active
 participle (`двигнувъ` vs template `двигнъ`).
 
-## 6. Public API and CLI (implemented in M1, extended in M2 and M3)
+## 6. Public API and CLI (implemented in M1, extended in M2, M3 and M4)
 
 ```python
 from oldrus import (analyze, generate, generate_all, Morph, Case, Number,
@@ -276,21 +280,34 @@ report = evaluate("eval_data/UD_Old_East_Slavic-Birchbark")   # dict, JSON-seria
 print(format_report(report))                                  # human summary
 export_json()                                                 # {"format": "oldrus-export/1", "entries": [...]}
 export_tsv_forms(pos=["VERB"])                                # TSV text
+# M4
+from oldrus import yer_fall, apply_layer, LAYERS
+yer_fall("вълкъ")                                             # "волк"  (Havlík's law)
+yer_fall("дьнь")                                              # "ден"
+yer_fall("отьць")                                             # "отец"
+generate("вълкъ", case=Case.NOM, number=Number.SING, layer="late")   # "волк"
+generate_all("вълкъ", case=Case.NOM, layer="late")            # [Form(влка), Form(влци), Form(волк)]
+apply_layer("вълкъ", "late")                                  # "волк"; "early" is the identity
 ```
 
 `generate` raises `GenerationError` (unknown lemma/feature/value, feature not
 applicable, no matching form, ambiguous query with a hint of the features to
 add); `analyze` returns a deterministic list, `primary` rows first, possibly
 empty. `periphrastic` returns the phrase string and raises `KeyError` for an
-unknown lemma / `ValueError` for a tense other than `Perf`/`Plup`. CLI (M1
-commands stable; M2 adds the verb flags and `phrase`):
+unknown lemma / `ValueError` for a tense other than `Perf`/`Plup`. `layer`
+is `"early"` (default: the tables' orthography, yers written) or `"late"`
+(Havlík's law applied to the generated form); anything else raises
+`ValueError`. CLI (M1 commands stable; M2 adds the verb flags and `phrase`;
+M3 adds `eval`/`export`; M4 adds `--layer early|late` to `generate` and
+`paradigm`):
 
 ```
 oldrus analyze WORD... [--json]
 oldrus generate LEMMA [--case C --number N --gender G --definite D --person P
-                       --tense T --mood M --voice V --verb-form F] [--all] [--json]
+                       --tense T --mood M --voice V --verb-form F]
+                      [--layer early|late] [--all] [--json]          # --layer M4
 oldrus phrase LEMMA --tense Perf|Plup [--person P --number N --gender G] [--json]
-oldrus paradigm LEMMA [--number N] [--json]
+oldrus paradigm LEMMA [--number N] [--layer early|late] [--json]     # --layer M4
 oldrus lexicon [--stats] [--json]
 oldrus features [--demo]
 oldrus info
@@ -299,10 +316,10 @@ oldrus export [--format json|tsv] [--table forms|lemmas] [--pos POS] [--lemma LE
 ```
 
 All examples above are exercised by `tests/test_generate_analyze.py` and
-`tests/test_cli.py` (v0.3.0, 132 tests green). `oldrus info` and
+`tests/test_cli.py` (v0.4.0, 146 tests green). `oldrus info` and
 `oldrus features [--demo]` existed at M0; nominal commands M1; verb flags,
 `phrase` and verb-aware `paradigm`/`analyze`/`lexicon`/`info` M2; `eval` and
-`export` M3.
+`export` M3; `--layer` M4.
 
 ## 7. Code layout
 
@@ -313,7 +330,7 @@ oldrus/
 │  ├─ __init__.py      public API (M0; exports extended M1, M2: periphrastic)
 │  ├─ features.py      M0  UD-aligned feature model (+Definite in M1; verb features M0/M2)
 │  ├─ orthography.py   ✅M1  normalisation folds, stress helpers, alphabet
-│  ├─ phonology.py     ✅M1+M2  alternation operators (5 nominal + 9 verbal); yer_fall M4
+│  ├─ phonology.py     ✅M1+M2  alternation operators (5 nominal + 9 verbal); ✅M4 yer_fall / apply_layer (layers)
 │  ├─ lexicon.py       ✅M1+M2  table loading, structural validation, Form/Entry records, index
 │  ├─ nominal.py       ✅M1  stem recovery and form inventory (nouns, adjectives, pronouns, numerals)
 │  ├─ verbal.py        ✅M2  verb stems/forms, l-participle, periphrastic perfect/pluperfect
@@ -321,17 +338,18 @@ oldrus/
 │  ├─ analyze.py       ✅M1+M2  analysis pipeline (normalisation + index), analyze_with_normalization
 │  ├─ evaluate.py      ✅M3  UD CoNLL-U reader, UD→engine mapping, metrics, error analysis
 │  ├─ export.py        ✅M3  JSON / TSV exports of the lexicon (forms, lemmas)
-│  ├─ cli.py           ✅M0–M3  analyze/generate/phrase/paradigm/lexicon + info/features + eval/export
+│  ├─ cli.py           ✅M0–M4  analyze/generate/phrase/paradigm/lexicon + info/features + eval/export + --layer
 │  └─ __main__.py
-├─ lean/               M4  Lean 4 project (lakefile.lean, OldRus/Havlik.lean)
+├─ lean/               ✅M4  Lean 4 project (lean-toolchain v4.37.1, lakefile.lean, OldRus/Havlik.lean,
+│                            HavlikVectors.lean -> havlik_vectors.json, README.md)
 ├─ scripts/            ✅M3  fetch_eval.py (downloads UD data; nothing bundled)
-├─ tests/              M0–M3  7 files, 132 tests
+├─ tests/              M0–M4  8 files, 146 tests (test_havlik.py: Lean golden vectors + late layer)
 └─ docs/
    ├─ design.md
    ├─ eval-birchbark.md  ✅M3  evaluation report (coverage, accuracy, error analysis)
    ├─ references.md
    ├─ research/prior-art.md
-   └─ releases/        per-release notes (v0.0.1.md, v0.1.0.md, v0.2.0.md, v0.3.0.md)
+   └─ releases/        per-release notes (v0.0.1.md, v0.1.0.md, v0.2.0.md, v0.3.0.md, v0.4.0.md)
 ```
 
 Licensing: code (`src/`, `scripts/`, `tests/`) is MIT. Grammar tables
@@ -374,34 +392,64 @@ and keeps its own licence.
   skewed to Old Novgorod; results are not claimed for bookish texts,
   chronicles, or later East Slavic.
 
-## 9. Lean 4 verification plan (M4)
+## 9. Lean 4 verification of Havlík's law (M4, implemented)
+
+> **Status (v0.4.0):** implemented in `lean/` (Lean 4.37.1, no dependencies
+> beyond the core library). `lake build` checks every theorem below; 78
+> golden vectors are computed by the Lean model (`lake env lean --run
+> HavlikVectors.lean` → `lean/havlik_vectors.json`) and
+> `tests/test_havlik.py` asserts that `oldrus.phonology.yer_fall` agrees
+> with all of them. CI job `lean` runs `lake build` and re-checks that the
+> committed vector file is exactly what the model produces.
 
 Target fragment: **Havlík's law** (yer fall and vocalisation) as an abstract
 rewrite on a list of segments.
 
-Sketch:
+What was built:
 
-- `inductive Seg | full (c : Vowel) | yer (c : Yer) | cons ...` or a simpler
-  alphabet with `isYer : Char → Bool`.
-- Define **strong/weak** position from the right edge (a yer is strong iff
-  the next syllable contains a weak yer; the final yer is weak; a yer before
-  a full vowel or word end is weak).
-- `havlik : List Seg → List Seg` — drop weak yers, map strong `ъ → о`,
-  `ь → е`.
-- Target theorems (only what is actually proved gets claimed in the release):
-  - `havlik (havlik w) = havlik w` (output has no yers);
-  - the classification is deterministic and local from the right;
-  - simple closed-form results for pure yer runs (alternation pattern).
-- **Extraction of golden vectors**: `#eval` writes JSON vectors; a Python
-  differential test asserts `oldrus.phonology.yer_fall` agrees on all vectors.
-- **Honest claim**: the theorem is about the Lean model of the rule on
-  segment lists. It does not prove the Python implementation correct, nor
-  that the rule as stated covers dialectal and chronological variation of
-  yer treatment. The Python↔Lean link is differential testing plus a shared
-  explicit transliteration of the algorithm.
-- Toolchain: Lean 4 via `elan`; CI job added at M4 (action name and version
-  verified then). If CI cannot run Lean reliably, a local build script is
-  provided and the release notes say so.
+- `inductive Seg | full (c : Char) | yerHard | yerSoft | cons (c : Char)` —
+  the full-vowel list is `а е и о у ы ѣ ю я ѧ ѫ ѭ`; `ѣ` is left untouched by
+  the layer (only the fall of the yers is modelled).
+- `step : Seg → Pass → Pass` classifies a segment from the state of the
+  suffix to its right (`Pass.weak` = "the next vowel to the right is a weak
+  yer"); `havlik (w : List Seg) : List Seg` is `w.foldr step Pass.init` and
+  returns the output. A word-final yer starts from `weak = false`, hence is
+  weak; a yer before a full vowel is weak; a yer before a weak yer is strong.
+- `late : String → String` maps a word through `segsOfString` / `havlik` /
+  `stringOfSegs`.
+
+Theorems actually proved (`lean/OldRus/Havlik.lean`):
+
+- `havlik_noYer : NoYer (havlik w)` — the output contains no yer;
+- `havlik_of_noYer : NoYer w → havlik w = w` — identity on yer-free words;
+- `havlik_idempotent : havlik (havlik w) = havlik w` — normal form;
+- `havlik_full`, `havlik_cons` — a full vowel or a consonant is transparent
+  to what stands on its left; `havlik_yer_full` — a yer before a full vowel
+  is always weak and deleted (locality from the right);
+- `havlik_append_full : havlik (w ++ full c :: u) = havlik w ++ full c :: havlik u`
+  — a full vowel is a domain boundary;
+- `havlik_yerSoft_even/odd`, `havlik_yerHard_even/odd` — in a chain of
+  `n` yers exactly `n / 2` vocalise (every other one counting from the right
+  edge: `2k` and `2k+1` yers both give `k` vowels).
+
+Determinism is definitional (`havlik` is a function); nothing about it is
+claimed beyond that.
+
+- **Golden vectors**: `#eval`-style evaluation via `lake env lean --run
+  HavlikVectors.lean` writes JSON (`format: oldrus-havlik-vectors/1`);
+  `tests/test_havlik.py` asserts `oldrus.phonology.yer_fall` agrees on every
+  vector and checks format, uniqueness and coverage of the configurations
+  (final yer, yer chains, yer before full vowel, `ѣ`, yer-free words).
+- **Honest claim**: the theorems are about the Lean model of the rule on
+  segment lists. They do not prove the Python implementation correct, nor
+  that the rule as stated covers analogy, dialectal and chronological
+  variation of yer treatment (the model gives regular `влкомь`, `кде`,
+  `любов`, not the attested/modern `волком`, `где`, `любовь`). The
+  Python↔Lean link is differential testing on the golden vectors.
+- **Toolchain**: Lean 4.37.1 via `elan`, pinned in `lean/lean-toolchain`;
+  CI job `lean` (`.github/workflows/ci.yml`) installs elan, runs
+  `lake build`, regenerates `havlik_vectors.json` and fails on any diff
+  against the committed file.
 
 ## 10. Milestones
 
@@ -411,7 +459,7 @@ Sketch:
 | M1 ✅ | 0.1.0 | Nominal engine: nouns, adjectives, pronouns, numerals 1–4; core lexicon (242 lemmas); `analyze`/`generate`/`paradigm`/`lexicon` CLI; table validation; round-trip property tests | 71 tests green; every table row sourced; README usage examples work; release notes (done 2026-12-23) |
 | M2 ✅ | 0.2.0 | Verbal engine: present, imperative, aorist, imperfect, l-participle/perfect/pluperfect, participles, dual; athematic verbs; 129 verb lemmas; aspect pairs | 103 tests green; every table row sourced; README usage examples work; coverage table in `docs/releases/v0.2.0.md`; release notes (done 2026-12-23) |
 | M3 ✅ | 0.3.0 | Evaluation on UD Birchbark (fetch script, report with coverage/accuracy/error analysis); exports (JSON/TSV for downstream tools); packaging for PyPI | 132 tests green; reproducible `oldrus eval` (fetch script pins commit + SHA-256); report `docs/eval-birchbark.md`; sdist+wheel build, `twine check` and clean-venv install verified; release notes (done 2026-12-24). PyPI upload itself needs the owner's token (the name `oldrus` is free on PyPI); command: `twine upload dist/*` |
-| M4 | 0.4.0 | Lean 4 Havlík model + golden vectors + Python `late` layer + differential tests + Lean CI | Theorems listed in §9 either proved or explicitly dropped; differential tests green; release notes |
+| M4 ✅ | 0.4.0 | Lean 4 Havlík model + golden vectors + Python `late` layer + differential tests + Lean CI | 146 tests green; `lake build` proves `havlik_idempotent` plus locality/domain/yer-run theorems (§9); 78 Lean golden vectors matched by `oldrus.phonology.yer_fall`; `generate(..., layer="late")` and CLI `--layer`; CI job `lean` green; release notes (done 2026-12-24) |
 
 ## 11. Risks and open questions
 
@@ -434,5 +482,7 @@ Sketch:
   capping the lexicon at 129 curated verb lemmas (5 regular classes + 5
   irregulars) and deferring analytic passive, conditional, accentuation and
   stem-internal yer deletion to later work.
-- **Lean CI**: elan/action availability must be checked at M4; the release
-  notes will state exactly what was machine-checked and where.
+- **Lean CI**: resolved at M4 — elan 4.5.0 + Lean 4.37.1 pinned in
+  `lean/lean-toolchain`; the `lean` CI job builds the model and diffs the
+  regenerated vector file against the committed one. What is machine-checked
+  is stated in §9 (model theorems + vector agreement), nothing more.

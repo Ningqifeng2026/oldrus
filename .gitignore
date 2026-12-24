@@ -14,3 +14,5 @@ dist/
 eval_data/
 *.sqlite
 *.sqlite-journal
+# Lean 4 build artefacts (M4)
+lean/.lake/

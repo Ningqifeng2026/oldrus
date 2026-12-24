@@ -1,10 +1,12 @@
 """Generation: dictionary form + morphological features -> surface form."""
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any, Dict, List, Mapping, Optional, Tuple, Union
 
 from .features import Morph, SlotError
 from .lexicon import Entry, Form, Lexicon, load_lexicon
+from .phonology import LAYERS, apply_layer
 
 FeatureInput = Union[None, Morph, Mapping[str, Any]]
 
@@ -127,13 +129,21 @@ def generate_all(
     features: FeatureInput = None,
     *,
     lexicon: Optional[Lexicon] = None,
+    layer: str = "early",
     **kwargs: Any,
 ) -> List[Form]:
     """All forms of ``lemma`` compatible with the query (no ambiguity error).
 
     Primary rows come first; secondary rows (e.g. the alternative u-stem
     dative in -у next to -ови) follow in a deterministic order.
+
+    ``layer`` selects the phonological layer: ``early`` (default) keeps the
+    yers of the tables, ``late`` applies Havlík's law (:func:`phonology.yer_fall`)
+    to every returned form (``вълкъ`` Nom.Sg ``вълкъ`` > ``волк``, Gen.Sg
+    ``вълка`` > ``влка``).
     """
+    if layer not in LAYERS:
+        raise ValueError("unknown layer %r (expected one of: %s)" % (layer, ", ".join(LAYERS)))
     lex = lexicon or load_lexicon()
     query = make_query(features, **kwargs)
     entry = _entry(lex, lemma)
@@ -144,6 +154,8 @@ def generate_all(
             "no form of %r matches %s; the lexicon has no such form" % (lemma, asked)
         )
     matches.sort(key=lambda f: (not f.primary, f.features.to_slot(), f.form))
+    if layer != "early":
+        matches = [replace(f, form=apply_layer(f.form, layer)) for f in matches]
     return matches
 
 
@@ -152,17 +164,20 @@ def generate(
     features: FeatureInput = None,
     *,
     lexicon: Optional[Lexicon] = None,
+    layer: str = "early",
     **kwargs: Any,
 ) -> str:
     """Generate the canonical (primary) form of ``lemma``.
 
     >>> generate("вълкъ", Morph(case=Case.LOC, number=Number.SING))
     'вълцѣ'
+    >>> generate("вълкъ", Morph(case=Case.NOM, number=Number.SING), layer="late")
+    'волк'
 
     Raises :class:`GenerationError` when the query is ambiguous (several slots
     fit) or asks for a feature that does not apply / a form that does not exist.
     """
-    matches = generate_all(lemma, features, lexicon=lexicon, **kwargs)
+    matches = generate_all(lemma, features, lexicon=lexicon, layer=layer, **kwargs)
     slots: List[str] = []
     by_slot: Dict[str, List[Form]] = {}
     for form in matches:

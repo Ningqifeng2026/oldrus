@@ -1,15 +1,19 @@
 """oldrus — a declarative morphology engine for Old Russian (11th-14th c.).
 
-M3 (v0.3.0): evaluation and exports.  ``evaluate`` scores the engine against
-the UD Old East Slavic (Birchbark) treebank (coverage, analysis, generation,
-feature F1, error categories); ``export_json`` / ``export_tsv_forms`` /
-``export_tsv_lemmas`` export the lexicon for downstream tools.
+M4 (v0.4.0): phonological layers.  ``yer_fall`` implements Havlík's law
+(weak yers dropped, strong ъ > о, ь > е); ``apply_layer`` projects a word
+into the ``early`` (yers kept) or ``late`` layer, and ``generate(...,
+layer="late")`` returns late-layer forms.  The rule is formalised and
+proved idempotent in Lean 4 under ``lean/`` and cross-checked against this
+implementation on a golden vector set.
 
-    >>> from oldrus import Morph, Case, Number, generate, analyze
+    >>> from oldrus import Morph, Case, Number, generate, analyze, yer_fall
     >>> generate("вълкъ", Morph(case=Case.LOC, number=Number.SING))
     'вълцѣ'
     >>> [f.lemma for f in analyze("вълцѣ")]
     ['вълкъ']
+    >>> yer_fall("вълкъ")
+    'волк'
     >>> generate("нести", Mood="Ind", Person="1", Number="Sing", Tense="Pres", VerbForm="Fin")
     'несу'
 """
@@ -46,9 +50,10 @@ from .lexicon import (
     load_lexicon,
 )
 from .orthography import Normalized, normalize, stress_index, strip_stress
+from .phonology import LAYERS, apply_layer, yer_fall
 from .verbal import periphrastic
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "Aspect",
@@ -59,6 +64,7 @@ __all__ = [
     "Form",
     "Gender",
     "GenerationError",
+    "LAYERS",
     "Lexicon",
     "Mood",
     "Morph",
@@ -74,6 +80,7 @@ __all__ = [
     "__version__",
     "analyze",
     "analyze_with_normalization",
+    "apply_layer",
     "evaluate",
     "export_json",
     "export_tsv_forms",
@@ -90,4 +97,5 @@ __all__ = [
     "stress_index",
     "strip_stress",
     "write_export",
+    "yer_fall",
 ]

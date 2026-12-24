@@ -313,3 +313,78 @@ def resolve(rule_id: str, rule_ops: Dict[str, str]) -> Operator:
     if name not in OPERATORS:
         raise KeyError("unknown alternation operator %r" % name)
     return OPERATORS[name]
+
+
+# ---------------------------------------------------------------------------
+# Phonological layers (added in M4): Havlík's law
+# ---------------------------------------------------------------------------
+#
+# The ``early`` layer is the citation orthography of the tables (yers written
+# as in early manuscripts).  The ``late`` layer applies Havlík's law: weak
+# yers are dropped, strong yers vocalise (ъ > о, ь > е).  The rule is
+# formalised in Lean 4 in ``lean/OldRus/Havlik.lean``; the implementation
+# below mirrors the Lean definition step for step (a right-to-left pass over
+# the word carrying one boolean: "is the next vowel to the right a weak
+# yer?").  The two implementations are compared on a golden vector set by
+# ``tests/test_havlik.py``.
+
+#: The two yers of the early alphabet.
+YERS = frozenset("ъь")
+
+#: Full vowels of the early alphabet (ѣ stays ѣ in the late layer: the layer
+#: models only the fall of the yers, not the later merger ѣ > е).
+FULL_VOWELS = frozenset("аеиоуыѣюяѧѫѭ")
+
+#: Vocalisation of a strong yer.
+STRONG_YER = {"ъ": "о", "ь": "е"}
+
+#: Layer names accepted by :func:`apply_layer`.
+LAYERS = ("early", "late")
+
+
+def yer_fall(word: str) -> str:
+    """Apply Havlík's law to a word written in the early layer.
+
+    A yer is **weak** when the next vowel to its right is a full vowel or
+    there is no vowel to its right; it is **strong** when the next vowel to
+    its right is a weak yer.  Weak yers are dropped, strong yers vocalise
+    (``ъ > о``, ``ь > е``).  Every other character is copied unchanged.
+
+    >>> yer_fall("вълкъ"), yer_fall("дьнь"), yer_fall("отьць")
+    ('волк', 'ден', 'отец')
+    >>> yer_fall("съна"), yer_fall("пьсати")
+    ('сна', 'псати')
+
+    Words with no yers are returned unchanged.  The golden vectors in
+    ``lean/havlik_vectors.json`` are produced by the Lean 4 model
+    (``lean/OldRus/Havlik.lean``) and checked against this function by
+    ``tests/test_havlik.py``.
+    """
+    out: list[str] = []
+    next_is_weak = False  # no vowel to the right of the last character yet
+    for ch in reversed(word):
+        if ch in YERS:
+            strong = next_is_weak
+            next_is_weak = not strong
+            if strong:
+                out.append(STRONG_YER[ch])
+        elif ch in FULL_VOWELS:
+            next_is_weak = False
+            out.append(ch)
+        else:
+            out.append(ch)
+    out.reverse()
+    return "".join(out)
+
+
+def apply_layer(text: str, layer: str = "early") -> str:
+    """Project ``text`` into a phonological layer (``early`` or ``late``).
+
+    ``early`` returns the text unchanged; ``late`` applies :func:`yer_fall`.
+    Unknown layer names raise :class:`ValueError`.
+    """
+    if layer == "early":
+        return text
+    if layer == "late":
+        return yer_fall(text)
+    raise ValueError("unknown layer %r (expected one of: %s)" % (layer, ", ".join(LAYERS)))

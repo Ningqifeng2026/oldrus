@@ -4,6 +4,56 @@ All notable changes to `oldrus` are documented here. The project follows a
 milestone-based versioning: each milestone closes with a release whose notes
 are stored in `docs/releases/`.
 
+## [0.4.0] — 2026-12-24
+
+M4 — late-orthography layer (Havlík's law) and its Lean 4 formalisation.
+
+### Added
+- `src/oldrus/phonology.py`: `yer_fall(word)` (Havlík's law: weak yers
+  dropped, strong `ъ → о`, `ь → е`, `ѣ` untouched), `apply_layer(text,
+  layer)` and `LAYERS = ("early", "late")`.  The rule is a right-to-left
+  pass carrying one boolean ("is the next vowel to the right a weak yer?");
+  the Python code mirrors `lean/OldRus/Havlik.lean` step for step.
+- `generate(..., layer="early"|"late")` and `generate_all(..., layer=...)`;
+  unknown layers raise `ValueError`.  CLI: `oldrus generate ... --layer
+  early|late`, `oldrus paradigm ... --layer early|late`.
+- `lean/`: Lean 4 project (Lean 4.37.1 pinned in `lean/lean-toolchain`, no
+  dependencies beyond the core library):
+  - `OldRus/Havlik.lean` — `inductive Seg`, `step`, `havlik`, `late` and the
+    theorems `havlik_noYer`, `havlik_of_noYer`, `havlik_idempotent`,
+    `havlik_full`, `havlik_cons`, `havlik_yer_full`, `havlik_append_full`,
+    `havlik_yerSoft_even/odd`, `havlik_yerHard_even/odd`;
+  - `HavlikVectors.lean` → `havlik_vectors.json` (`oldrus-havlik-vectors/1`,
+    78 golden vectors computed by the Lean model);
+  - `README.md` (build, regeneration, scope).
+- `tests/test_havlik.py` (14 tests): the rule, `apply_layer`, agreement of
+  `yer_fall` with all 78 Lean golden vectors, the late layer in
+  `generate`/`generate_all`/CLI.  146 tests in total (132 → 146).
+- CI job `lean`: installs elan, `lake build` (checks every theorem),
+  regenerates `havlik_vectors.json` and fails on any diff.
+- `docs/releases/v0.4.0.md`; design §9 rewritten to the implemented state,
+  §6/§7/§10, README and CHANGELOG updated.
+- Package root re-exports `yer_fall`, `apply_layer`, `LAYERS`.
+
+### Results
+- `lake build`: all theorems check on Lean 4.37.1; 78 golden vectors agree
+  with `oldrus.phonology.yer_fall`.
+- Examples: `вълкъ → волк`, `дьнь → ден`, `отьць → отец`, `сълньце →
+  солнце`, `тьмьница → темница`, `пѣсъкъ → пѣсок`, `столъ → стол`,
+  `землꙗ → землꙗ`; `generate("вълкъ", case=Nom, number=Sing,
+  layer="late") == "волк"`, Gen.Sg `вълкъ` → `влка`.
+
+### Notes
+- What is machine-checked: the theorems hold for the Lean model of the rule
+  on segment lists, and Lean and Python agree on the golden vectors.  Not
+  claimed: a proof of the Python implementation, or that the rule as stated
+  covers analogy/dialectal/chronological variation (regular `влком`, `кде`,
+  `любов`, not attested/modern `волком`, `где`, `любовь`); `ѣ` stays `ѣ` in
+  the late layer.
+- The lexicon tables remain in the early layer; the late layer is a
+  projection applied to generated forms, not a re-encoding of the tables.
+- PyPI upload of 0.3.0/0.4.0 still pending the owner's token.
+
 ## [0.3.0] — 2026-12-24
 
 M3 — evaluation on UD Old East Slavic (Birchbark), JSON/TSV exports, packaging

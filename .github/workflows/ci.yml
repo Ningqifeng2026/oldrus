@@ -28,6 +28,8 @@ jobs:
           python -m oldrus export --format json --out /tmp/lexicon.json
           python -m oldrus export --format tsv --table lemmas --pos VERB --out /tmp/lemmas.tsv
           python -m oldrus eval --help
+          python -m oldrus generate вълкъ --case nom --number sing --layer late
+          python -m oldrus paradigm вълкъ --number Sing --layer late | head -5
 
   eval:
     runs-on: ubuntu-latest
@@ -49,3 +51,20 @@ jobs:
         with:
           name: eval-report
           path: eval-report.json
+
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan (toolchain pinned by lean/lean-toolchain)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the Lean 4 model (checks every theorem in OldRus/Havlik.lean)
+        working-directory: lean
+        run: lake build
+      - name: Regenerate golden vectors and check the committed file is current
+        working-directory: lean
+        run: |
+          lake env lean --run HavlikVectors.lean
+          git diff --exit-code havlik_vectors.json

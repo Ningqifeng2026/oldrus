@@ -5,19 +5,24 @@ and analyse inflected forms from a small, cited, executable grammar.
 
 [![CI](https://github.com/Ningqifeng2026/oldrus/actions/workflows/ci.yml/badge.svg)](https://github.com/Ningqifeng2026/oldrus/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)
-![Status: M3](https://img.shields.io/badge/status-M3%20evaluation%20%2B%20exports-green.svg)
+![Status: M4](https://img.shields.io/badge/status-M4%20Havl%C3%ADk%20%2B%20Lean%204-green.svg)
 
-> **Status: M3 (v0.3.0) — evaluation + exports.** The engine (371 lexemes:
-> 242 nominal + 129 verbs, 13 536 generated forms) is now scored against the
-> UD Old East Slavic (Birchbark) treebank with a reproducible harness
-> (`oldrus eval`, data fetched by `scripts/fetch_eval.py`, nothing bundled),
-> and the lexicon can be exported as JSON or TSV for downstream tools
-> (`oldrus export`). On the 2 399 covered tokens the engine generates the
-> gold form in 58.6 % of cases (features micro-F1 93.7 %); coverage of the
-> treebank is 16.9 % because the lexicon is small — see
-> [`docs/eval-birchbark.md`](docs/eval-birchbark.md). The Lean layer is M4.
+> **Status: M4 (v0.4.0) — phonological layers + Lean 4 model.** Havlík's law
+> (weak yers dropped, strong `ъ → о`, `ь → е`) is now an explicit *late*
+> layer: `yer_fall("вълкъ") == "волк"`, `generate(..., layer="late")`,
+> `oldrus generate вълкъ --case nom --number sing --layer late`. The rule is
+> formalised in Lean 4 (`lean/OldRus/Havlik.lean`, Lean 4.37.1, core library
+> only) where `lake build` proves, among others,
+> `havlik (havlik w) = havlik w` (idempotence), that the output contains no
+> yers, locality from the right and that a full vowel is a domain boundary;
+> 78 golden vectors computed by the Lean model are checked against the
+> Python implementation by `tests/test_havlik.py`. M3 (v0.3.0) scored the
+> engine on the UD Old East Slavic (Birchbark) treebank (58.6 % generation
+> accuracy on the 2 399 covered tokens, features F1 93.7 %, coverage 16.9 %;
+> [`docs/eval-birchbark.md`](docs/eval-birchbark.md)) and added JSON/TSV
+> exports.
 
-## What it does (M3)
+## What it does (M4)
 
 | | available | what |
 | --- | --- | --- |
@@ -28,7 +33,8 @@ and analyse inflected forms from a small, cited, executable grammar.
 | **Normalise input** | ✅ M1 | stress marks stripped, `оу → у`, `ꙗ/ѧ → я`, `ѫ → у`, `ꙑ → ы`, `і → и`; applied folds reported |
 | **Evaluate** | ✅ M3 | token-level evaluation on UD Old East Slavic Birchbark: coverage, analysis recall, generation accuracy, feature F1, strata, error categories (`oldrus eval`) |
 | **Export** | ✅ M3 | lexicon + forms as JSON or TSV for downstream tools (`oldrus export`) |
-| **Verify** | planned M4 | Lean 4 model of Havlík's law (yer fall/vocalisation) + differential tests |
+| **Late layer** | ✅ M4 | Havlík's law: `yer_fall`, `apply_layer`, `generate(..., layer="late")`, CLI `--layer late` |
+| **Verify** | ✅ M4 | Lean 4 model of Havlík's law (`lean/`): `havlik_idempotent` and 10 more headline theorems (21 with lemmas), 78 golden vectors cross-checked with Python |
 
 Design principles: deterministic, no model weights, no network access at
 runtime; every ending row and lemma row carries a `source` key documented in
@@ -38,7 +44,7 @@ CC BY 4.0.
 ## Install and try
 
 ```bash
-pip install -e ".[dev]"     # Python ≥ 3.10; or: pip install oldrus (from M3, PyPI)
+pip install -e ".[dev]"     # Python ≥ 3.10 (PyPI publication pending the owner's token)
 oldrus --version
 oldrus info
 ```
@@ -114,6 +120,19 @@ lemma	pos	paradigm	form	slot	primary	rule	source
 
 $ oldrus export --format json --out oldrus-lexicon.json
 $ oldrus export --format tsv --table lemmas --out oldrus-lemmas.tsv
+
+$ oldrus generate вълкъ --case nom --number sing --layer late      # M4: Havlík's law
+волк
+
+$ oldrus paradigm вълкъ --number Sing --layer late
+вълкъ  NOUN  o-m  [WIKT-ORV]
+  Case=Nom|Number=Sing  волк
+  Case=Gen|Number=Sing  влка
+  Case=Dat|Number=Sing  влку
+  Case=Acc|Number=Sing  волк
+  Case=Ins|Number=Sing  влком
+  Case=Loc|Number=Sing  влцѣ  rule velar2
+  Case=Voc|Number=Sing  влче  rule velar1
 ```
 
 `eval` options: `--data DIR` (default `eval_data/UD_Old_East_Slavic-Birchbark`),
@@ -126,9 +145,10 @@ forms|lemmas` (TSV), `--pos`, `--lemma` (repeatable), `--out FILE`.
 l-participles, and checked against the lemma for nouns), `--definite`
 (Ind Def; adjectives), `--person` (1 2 3; pronoun rows, finite verbs),
 `--tense` (Pres Past Aor Impf Perf Plup), `--mood` (Ind Imp), `--voice`
-(Act Pass), `--verb-form` (Fin Inf Part Conv), `--all` (include secondary
-variants), `--json`. Values are accepted case-insensitively. `analyze`,
-`paradigm`, `phrase` and `lexicon` also take `--json`.
+(Act Pass), `--verb-form` (Fin Inf Part Conv), `--layer` (early late; M4),
+`--all` (include secondary variants), `--json`. Values are accepted
+case-insensitively. `analyze`, `paradigm`, `phrase` and `lexicon` also take
+`--json`; `paradigm` also takes `--layer`.
 
 `phrase` builds the analytic perfect and pluperfect: `--tense Perf` (l-participle
 + present of `быти`) or `--tense Plup` (l-participle + imperfect of `быти`),
@@ -176,6 +196,16 @@ report["coverage"]["rate"], report["generation"]["accuracy"]  # 0.1686, 0.5858
 
 payload = export_json(pos=["VERB"])        # {"format": "oldrus-export/1", "entries": [...]}
 tsv = export_tsv_forms(lemmas=["вълкъ"])   # "lemma\tpos\tparadigm\tform\tslot\tprimary\trule\tsource\n..."
+
+# M4: Havlík's law and the late phonological layer
+from oldrus import yer_fall, apply_layer, LAYERS
+yer_fall("вълкъ")                                          # 'волк'
+yer_fall("дьнь")                                           # 'ден'
+yer_fall("отьць")                                          # 'отец'
+yer_fall("сълньце")                                        # 'солнце'
+apply_layer("вълкъ", "late")                               # 'волк' ('early' is the identity)
+generate("вълкъ", case=Case.NOM, number=Number.SING, layer="late")   # 'волк'
+[f.form for f in generate_all("вълкъ", case=Case.NOM, layer="late")]  # ['влка', 'влци', 'волк']
 ```
 
 Errors are explicit: unknown lemma, unknown feature/value, a feature that
@@ -215,21 +245,29 @@ raises `KeyError` for unknown lemmas and `ValueError` for a tense other than
   individually unverified at extraction time — see `docs/references.md`).
   The engine never accesses the network.
 
-**Known M2 limits**: stem-internal yer deletion (Havlík's law, M4) — lemmas
-needing it are excluded; no accentuation, no analytic passive, no conditional
-mood and no infinitive-derived secondary forms beyond those tabulated; class
+**Known M2 limits**: the lexicon tables are written in the early
+(yer-preserving) layer; lemmas that would need stem-internal yer deletion in
+their paradigm are still excluded. Since M4 a *late* layer applies Havlík's
+law to any generated form (`layer="late"`), but the lexicon itself is not
+re-encoded in it. No accentuation, no analytic passive, no conditional mood
+and no infinitive-derived secondary forms beyond those tabulated; class
 assignments (especially `IVANOV-1990`) are curated core, not a full
 dictionary. `единъ` is standardised on the adjectival paradigm (the East
-Slavic variant `одинъ` is not listed separately). Limitations are discussed in
-[`docs/design.md`](docs/design.md).
+Slavic variant `одинъ` is not listed separately). The late layer models the
+rule as stated: regular outcomes (`влком`, `кде`, `любов`), not analogical
+attested forms (`волком`, `где`, `любовь`), and it leaves `ѣ` untouched.
+Limitations are discussed in [`docs/design.md`](docs/design.md).
 
 ## Quality checks
 
 ```bash
-python -m pytest tests -q        # 132 tests
+python -m pytest tests -q        # 146 tests
 oldrus info
 oldrus features --demo
 python scripts/fetch_eval.py && oldrus eval --data eval_data/UD_Old_East_Slavic-Birchbark
+
+# Lean 4 model (M4): requires elan / Lean 4.37.1
+cd lean && lake build && lake env lean --run HavlikVectors.lean && cd ..
 ```
 
 Tests cover the feature model, orthographic folds, structural validation of
@@ -238,7 +276,9 @@ verbal class, irregulars, reflexives, periphrastic perfect/pluperfect,
 generation errors, analysis syncretism/homography and provenance, the full
 generate → analyse round trip over all 13 536 forms, the CLI, the evaluation
 harness (UD parsing, normalisation, UD→engine mapping, metrics on a toy
-treebank, error categories) and the JSON/TSV exports.
+treebank, error categories), the JSON/TSV exports, and (M4) Havlík's law:
+the rule, `apply_layer`, the late layer in `generate`/`generate_all`/CLI and
+agreement with the 78 Lean golden vectors in `lean/havlik_vectors.json`.
 
 ## Roadmap
 
@@ -248,7 +288,7 @@ treebank, error categories) and the JSON/TSV exports.
 | **M1** ✅ | 0.1.0 | Nouns, adjectives, pronouns, numerals 1–4; 242-lemma lexicon; `analyze` / `generate` / `paradigm` / `lexicon` |
 | **M2** ✅ | 0.2.0 | Verbs: present, imperative, aorist, imperfect, perfect/pluperfect, participles, dual; athematic verbs; 129 verb lemmas; aspect pairs |
 | **M3** ✅ | 0.3.0 | Evaluation on UD Old East Slavic Birchbark (`oldrus eval`, report in `docs/eval-birchbark.md`); JSON/TSV exports; packaging for PyPI |
-| M4 | 0.4.0 | Lean 4 verification of the Havlík's-law fragment; late-orthography layer |
+| **M4** ✅ | 0.4.0 | Late-orthography layer (Havlík's law: `yer_fall`, `--layer late`); Lean 4 model in `lean/` with proved idempotence and 10 more headline theorems (21 with lemmas); 78 golden vectors cross-checked with Python; CI job `lean` |
 
 Details, scope boundaries and acceptance criteria: [`docs/design.md`](docs/design.md).
 Release notes: [`docs/releases/`](docs/releases/).
@@ -265,6 +305,8 @@ Release notes: [`docs/releases/`](docs/releases/).
 - [References](docs/references.md) — citation keys with verification status.
 - [Grammar tables](grammar/README.md) — column formats, semantics of
   `rule`/`primary`, operator list, conventions, validation.
+- [Lean 4 model](lean/README.md) — Havlík's law formalisation: theorems,
+  golden vectors, how to build, and what is *not* machine-checked.
 
 ## Related work
 
@@ -309,24 +351,38 @@ offline use, provenance, and teachability.
 Birchbark 树库上做可复现评测（数据用脚本下载，不随仓库分发）；M4 用 Lean 4
 形式化并机器验证哈夫利克定律（弱化元音脱落）片段。
 
-现状：**M3（v0.3.0）——评测与导出**。在 M1 名词性词形（名词 206、形容词 21、
-代词 11、数词 4；16 个范式 513 行）与 M2 动词引擎（129 个动词、6 个动词范式
-文件 194 行，13 536 个生成形式）之上，新增：
-① 评测框架 `oldrus eval`：对 UD Old East Slavic (Birchbark) 树库（29 676 词次、
+现状：**M4（v0.4.0）——音系层次（哈夫利克定律）+ Lean 4 形式化**。在 M1 名词性
+词形（名词 206、形容词 21、代词 11、数词 4；16 个范式 513 行）、M2 动词引擎
+（129 个动词、6 个动词范式文件 194 行，13 536 个生成形式）与 M3 评测/导出之上，
+新增：
+① 晚期音系层 `yer_fall` / `apply_layer`：按哈夫利克定律删除弱化元音（ъ/ь）、
+强化元音发声（ъ→о，ь→е），如 `вълкъ→волк`、`дьнь→ден`、`отьць→отец`、
+`сълньце→солнце`；`ѣ` 在该层保持不变；`generate(..., layer="late")` 与
+`oldrus generate ... --layer late`、`paradigm --layer late` 可直接输出晚期形式。
+② Lean 4 模型（`lean/`，Lean 4.37.1，仅用核心库）：`lake build` 机器验证
+`havlik (havlik w) = havlik w`（幂等）、输出不含弱化元音、右侧局部性、
+完整元音为分段边界、纯弱化元音链中每隔一个发声等 11 条主要定理（连同引理
+共 21 条）；Lean 模型算出的
+78 组金标准向量（`lean/havlik_vectors.json`）由 `tests/test_havlik.py` 与
+Python 实现逐一比对；CI 新增 `lean` 作业，重新生成向量并与已提交文件比对。
+需要说明：定理针对的是规则在段序列上的 Lean 模型，Python 实现靠差分测试绑定，
+不声称覆盖类比、方言与历时变异（模型给出规则结果 `влком`、`кде`、`любов`，
+而非文献/现代的 `волком`、`где`、`любовь`）。
+M3 部分：`oldrus eval` 对 UD Old East Slavic (Birchbark) 树库（29 676 词次、
 1 197 篇文书，脚本按提交哈希下载并校验 SHA-256，不随仓库分发）计算覆盖率、
 分析召回、生成准确率、特征 micro-F1，并按年代/词类/格/数/变格类分层，附错误
-分类与最常缺失词元。在 2 399 个被覆盖词次上生成准确率 58.6 %、特征 F1 93.7 %
+分类与最常缺失词元；在 2 399 个被覆盖词次上生成准确率 58.6 %、特征 F1 93.7 %
 （首选候选 75.7 %），树库覆盖率 16.9 %（不含专名 20.6 %）——瓶颈在词库规模；
-完整报告见 [`docs/eval-birchbark.md`](docs/eval-birchbark.md)。
-② 导出 `oldrus export`：词库与全部形式导出为 JSON 或 TSV（forms / lemmas 两张表），
-可按词类、词元过滤，供下游工具使用。
+完整报告见 [`docs/eval-birchbark.md`](docs/eval-birchbark.md)。`oldrus export`
+可把词库与全部形式导出为 JSON 或 TSV（forms / lemmas 两张表），按词类、词元过滤。
 命令示例：`oldrus generate нести --tense Pres --person 3 --number Plur`（→ `несуть`）、
-`oldrus generate ходити --tense Impf --person 3 --number Sing`（→ `хожаше`）、
+`oldrus generate вълкъ --case nom --number sing --layer late`（→ `волк`）、
 `oldrus phrase нести --tense Perf --person 1 --number Sing --gender Masc`
 （→ `неслъ есмь`）、`oldrus analyze несоша`（→ 不定过去时 3 复）、
 `oldrus lexicon --stats`、`python scripts/fetch_eval.py` + `oldrus eval`、
 `oldrus export --format tsv --lemma вълкъ`。
-尚未覆盖：词干内部弱化元音脱落（M4）、口音与条件式、古诺夫哥罗德方言词尾变体。
+尚未覆盖：词干内部弱化元音脱落尚未写回词库表（晚期层是输出端的投影）、口音与
+条件式、古诺夫哥罗德方言词尾变体、PyPI 上传（等待仓库所有者令牌）。
 范式数据来自英文维基词典古东斯拉夫语变格/变位模板与历史语法（每行有 `source`）。
 维基模板输出的是古教会斯拉夫语式拼写，本引擎按东斯拉夫语拼写输出缩约的
 未完成过去时 `-ахъ/-яхъ`、`-ть`、`-ша`，并依历史语法从现在时词干构造
