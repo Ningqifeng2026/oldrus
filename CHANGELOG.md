@@ -4,6 +4,47 @@ All notable changes to `oldrus` are documented here. The project follows a
 milestone-based versioning: each milestone closes with a release whose notes
 are stored in `docs/releases/`.
 
+## [0.4.1] — 2026-12-24
+
+M4.1 — Lean 4 extension: declarative specification, more theorems, golden
+vectors for the whole lexicon.  No change to the Python rule or to the
+public API.
+
+### Added
+- `lean/OldRus/Havlik.lean`:
+  - `Seg.isVowel`, `weakNext`, `spec` — a declarative specification that
+    classifies each yer from the *input* word alone (weak iff the next vowel
+    to its right is a full vowel);
+  - `fold_weak : (rest.foldr step Pass.init).weak = !weakNext rest` and
+    `havlik_spec : havlik w = spec w` — the operational pass equals the
+    declarative specification;
+  - `step_out_length`, `fold_out_length`, `havlik_length` — the pass never
+    lengthens a word;
+  - `havlik_append_full_single` — a trailing full vowel is a domain boundary
+    (special case of `havlik_append_full`).
+- `lean/OldRus/Checks.lean` (imported by `lean/OldRus.lean`): `#guard`
+  checks at build time on a curated table of 16 words — the model output is
+  as expected, stable under `late`, and contains no yers.
+- `scripts/export_havlik_words.py` → `lean/lexicon_words.txt`: every
+  surface form of the lexicon (7 558 distinct words, sorted).
+- `lean/HavlikVectors.lean` now also reads `lexicon_words.txt`; the golden
+  vector set is the curated words plus all lexicon forms — 7 618 vectors,
+  format `oldrus-havlik-vectors/2`.
+- `tests/test_havlik.py`: `test_lexicon_words_file_is_in_sync_with_lexicon`
+  and `test_golden_vectors_cover_every_lexicon_form` (all lexicon forms have
+  a vector; yer-bearing forms become yer-free, in agreement with
+  `yer_fall`).  148 tests in total (146 → 148).
+- `docs/releases/v0.4.1.md`.
+
+### Changed
+- `havlik_vectors.json` regenerated (7 618 vectors, format `/2`);
+  `lean/README.md`, `docs/design.md` §6/§7/§9/§10, README updated.
+- Version 0.4.1.
+
+### Results
+- `lake build` green on Lean 4.37.1 (27 theorems, `#guard` checks pass);
+  `oldrus.phonology.yer_fall` agrees with all 7 618 golden vectors.
+
 ## [0.4.0] — 2026-12-24
 
 M4 — late-orthography layer (Havlík's law) and its Lean 4 formalisation.

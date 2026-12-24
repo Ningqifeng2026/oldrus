@@ -26,13 +26,22 @@ Proved here:
   right part of a word are classified independently of each other;
 * `havlik_yerSoft_even` / `havlik_yerSoft_odd` (and the `yerHard` versions)
   — in a chain of `n` yers every other yer, counting from the right edge,
-  vocalises.
+  vocalises;
+* `havlik_spec` — the operational pass agrees with an independent
+  declarative specification `spec` (a yer is weak iff the next vowel to its
+  right is a full vowel; the specification looks only at the *input* word,
+  never at intermediate states).  The proof goes through the invariant
+  `fold_weak` on the `Pass.weak` flag;
+* `havlik_length` — the pass never lengthens a word, so the late layer is a
+  contraction of the early layer.
 
 Scope and honesty: this is a model of the *rule as stated above*, not a
 theorem about attested Old Russian texts.  Analogy (e.g. modern `волком`
 for regular `влкомь`), dialectal levelling and the later merger `ѣ > е` are
-outside the model.  `lean/HavlikVectors.lean` evaluates the model on a
-golden vector set; `tests/test_havlik.py` checks the Python implementation
+outside the model.  `lean/OldRus/Checks.lean` evaluates the model at build
+time on a curated table of words (`#guard`), `lean/HavlikVectors.lean`
+renders the golden vector set (curated words plus every form of the whole
+lexicon), and `tests/test_havlik.py` checks the Python implementation
 against that set, so the two implementations are tied together on every
 vector while the theorems hold for the Lean model alone.
 -/
@@ -298,5 +307,108 @@ theorem havlik_yerHard_odd (k : Nat) :
   unfold havlik Pass.init
   rw [List.replicate_succ, List.foldr_cons, yerHard_even_run k false []]
   simp [step]
+
+/-! ### A declarative specification and the correctness of the pass
+
+`havlik` is an operational right-to-left fold.  Below is an independent
+declarative reading of Havlík's law — `weakNext` classifies the first vowel
+of a suffix, `spec` rewrites every yer according to it — and a proof that
+the fold computes exactly `spec`. -/
+
+/-- Is the segment a vowel (full vowel or yer)? -/
+def Seg.isVowel : Seg → Bool
+  | .full _ => true
+  | .yerHard => true
+  | .yerSoft => true
+  | .cons _ => false
+
+/-- `weakNext rest = true` means: the first vowel of `rest` is a full vowel or
+there is none, or it is a yer that is itself strong.  Equivalently, a yer
+standing immediately before `rest` is **strong** iff `weakNext rest = false`,
+i.e. iff the next vowel to its right is a weak yer.  This is the declarative
+statement of the rule; it does not mention the pass. -/
+def weakNext : List Seg → Bool
+  | [] => true
+  | .full _ :: _ => true
+  | .cons _ :: l => weakNext l
+  | .yerHard :: l => !weakNext l
+  | .yerSoft :: l => !weakNext l
+
+/-- Declarative specification: rewrite each yer according to `weakNext` of
+the suffix to its right (weak → deleted, strong → vocalised). -/
+def spec : List Seg → List Seg
+  | [] => []
+  | s :: rest =>
+      match s with
+      | .full c => .full c :: spec rest
+      | .cons c => .cons c :: spec rest
+      | .yerHard => if weakNext rest then spec rest else .full 'о' :: spec rest
+      | .yerSoft => if weakNext rest then spec rest else .full 'е' :: spec rest
+
+/-- Invariant of the right-to-left pass: once the suffix `rest` has been
+processed, the state records `weak = !weakNext rest`. -/
+theorem fold_weak : ∀ (rest : List Seg), (rest.foldr step Pass.init).weak = !weakNext rest
+  | [] => rfl
+  | .full _ :: _ => rfl
+  | .cons _ :: l => fold_weak l
+  | .yerHard :: l => by
+      cases h : weakNext l <;> simp [step, weakNext, fold_weak l, h]
+  | .yerSoft :: l => by
+      cases h : weakNext l <;> simp [step, weakNext, fold_weak l, h]
+
+/-- **Correctness of the pass**: the operational fold computes the
+declarative specification `spec`.  Together with `weakNext` this fixes the
+classification: the strength of a yer depends only on the suffix to its
+right (determinism is definitional — both `weakNext` and `spec` are
+functions). -/
+theorem havlik_spec : ∀ (w : List Seg), havlik w = spec w
+  | [] => rfl
+  | s :: rest => by
+      have ih : (rest.foldr step Pass.init).out = spec rest := havlik_spec rest
+      have hw : (rest.foldr step Pass.init).weak = !weakNext rest := fold_weak rest
+      cases s with
+      | full c => simp [havlik, step, spec, ih]
+      | cons c => simp [havlik, step, spec, ih]
+      | yerHard =>
+          cases h : weakNext rest <;> simp [havlik, step, spec, ih, hw, h]
+      | yerSoft =>
+          cases h : weakNext rest <;> simp [havlik, step, spec, ih, hw, h]
+
+/-! ### The pass never lengthens a word -/
+
+theorem step_out_length (s : Seg) (st : Pass) :
+    (step s st).out.length ≤ st.out.length + 1 := by
+  cases s with
+  | full c => simp [step]
+  | cons c => simp [step]
+  | yerHard =>
+      by_cases hw : st.weak = true
+      · simp [step, hw]
+      · have hw' : st.weak = false := by simpa using hw
+        simp [step, hw']
+  | yerSoft =>
+      by_cases hw : st.weak = true
+      · simp [step, hw]
+      · have hw' : st.weak = false := by simpa using hw
+        simp [step, hw']
+
+theorem fold_out_length : ∀ (w : List Seg) (st : Pass),
+    (w.foldr step st).out.length ≤ w.length + st.out.length
+  | [], st => by simp
+  | s :: w, st => by
+      have ih := fold_out_length w st
+      have hstep := step_out_length s (w.foldr step st)
+      simp only [List.foldr_cons, List.length_cons]
+      omega
+
+/-- Havlík's law never lengthens a word. -/
+theorem havlik_length (w : List Seg) : (havlik w).length ≤ w.length := by
+  have h := fold_out_length w Pass.init
+  simpa [havlik, Pass.init] using h
+
+/-- A word-final full vowel is outside the domain of the law. -/
+theorem havlik_append_full_single (w : List Seg) (c : Char) :
+    havlik (w ++ [.full c]) = havlik w ++ [.full c] :=
+  havlik_append_full w c []
 
 end OldRus

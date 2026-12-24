@@ -151,7 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
 def _cmd_info() -> int:
     print("oldrus %s" % __version__)
     print("python %s" % platform.python_version())
-    print("milestone: M4 (v0.4.0) - phonological layers (Havlik's law) + Lean 4 model")
+    print("milestone: M4 (v0.4.1) - phonological layers (Havlik's law) + Lean 4 model")
     try:
         lex = load_lexicon()
         stats = lex.stats()

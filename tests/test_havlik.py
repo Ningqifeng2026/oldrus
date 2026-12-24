@@ -1,10 +1,12 @@
 """M4: Havlík's law (late phonological layer) and the Lean 4 golden vectors.
 
 The Lean model lives in ``lean/OldRus/Havlik.lean``; its evaluation on the
-word list in ``lean/HavlikVectors.lean`` is committed as
-``lean/havlik_vectors.json``.  These tests check that the Python
-implementation ``oldrus.phonology.yer_fall`` agrees with that file on every
-vector, and that the layer is wired into generation and the CLI.
+curated word list in ``lean/HavlikVectors.lean`` and on every distinct
+surface form of the lexicon (``lean/lexicon_words.txt``) is committed as
+``lean/havlik_vectors.json`` (format ``oldrus-havlik-vectors/2``).  These
+tests check that the Python implementation ``oldrus.phonology.yer_fall``
+agrees with that file on every vector, that the word list is in sync with
+the lexicon, and that the layer is wired into generation and the CLI.
 """
 import json
 from pathlib import Path
@@ -22,10 +24,19 @@ from oldrus import (
     yer_fall,
 )
 from oldrus.cli import main
+from oldrus.lexicon import load_lexicon
 
 ROOT = Path(__file__).resolve().parents[1]
 LEAN_DIR = ROOT / "lean"
 VECTORS_FILE = LEAN_DIR / "havlik_vectors.json"
+WORDS_FILE = LEAN_DIR / "lexicon_words.txt"
+VECTORS_FORMAT = "oldrus-havlik-vectors/2"
+
+
+def lexicon_forms():
+    """Distinct surface forms of all generated forms of the lexicon."""
+    lex = load_lexicon()
+    return sorted({f.form for entry in lex.entries.values() for f in lex.all_forms(entry.lemma)})
 
 
 def run(capsys, *argv):
@@ -113,15 +124,17 @@ def test_lean_project_files_exist():
     assert (LEAN_DIR / "lean-toolchain").is_file()
     assert (LEAN_DIR / "lakefile.lean").is_file()
     assert (LEAN_DIR / "OldRus" / "Havlik.lean").is_file()
+    assert (LEAN_DIR / "OldRus" / "Checks.lean").is_file()
     assert (LEAN_DIR / "HavlikVectors.lean").is_file()
+    assert WORDS_FILE.is_file()
     assert VECTORS_FILE.is_file()
 
 
 def test_golden_vectors_format():
     payload = load_vectors()
-    assert payload["format"] == "oldrus-havlik-vectors/1"
+    assert payload["format"] == VECTORS_FORMAT
     vectors = payload["vectors"]
-    assert len(vectors) >= 60
+    assert len(vectors) >= 7600
     words = [v["word"] for v in vectors]
     assert len(words) == len(set(words)), "duplicate vector words"
     for v in vectors:
@@ -139,7 +152,25 @@ def test_python_agrees_with_lean_on_all_vectors():
         if yer_fall(v["word"]) != v["late"]
     ]
     assert mismatches == []
-    assert len(vectors) >= 60
+    assert len(vectors) >= 7600
+
+
+def test_lexicon_words_file_is_in_sync_with_lexicon():
+    lines = WORDS_FILE.read_text(encoding="utf-8").splitlines()
+    assert lines == lexicon_forms()
+    assert len(lines) == 7558
+    assert lines == sorted(set(lines))
+
+
+def test_golden_vectors_cover_every_lexicon_form():
+    late = {v["word"]: v["late"] for v in load_vectors()["vectors"]}
+    missing = [w for w in lexicon_forms() if w not in late]
+    assert missing == []
+    with_yer = [w for w in lexicon_forms() if "ъ" in w or "ь" in w]
+    assert len(with_yer) >= 3000
+    for w in with_yer:
+        assert "ъ" not in late[w] and "ь" not in late[w]
+        assert late[w] == yer_fall(w)
 
 
 def test_golden_vectors_cover_the_interesting_configurations():

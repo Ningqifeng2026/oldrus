@@ -32,7 +32,7 @@ def test_no_args_prints_help(capsys):
 def test_info(capsys):
     code, out, err = run(capsys, "info")
     assert code == 0
-    assert "oldrus 0.4.0" in out
+    assert "oldrus 0.4.1" in out
     assert "M4" in out
     assert "Havlik" in out or "Havlík" in out
     assert "lexicon: 371 lemmas" in out
