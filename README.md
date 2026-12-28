@@ -7,7 +7,7 @@ and analyse inflected forms from a small, cited, executable grammar.
 ![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)
 ![Status: M4](https://img.shields.io/badge/status-M4%20Havl%C3%ADk%20%2B%20Lean%204-green.svg)
 
-> **Status: M4 (v0.4.2) — phonological layers + Lean 4 model.** Havlík's law
+> **Status: M4 (v0.4.3) — phonological layers + Lean 4 model.** Havlík's law
 > (weak yers dropped, strong `ъ → о`, `ь → е`) is now an explicit *late*
 > layer: `yer_fall("вълкъ") == "волк"`, `generate(..., layer="late")`,
 > `oldrus generate вълкъ --case nom --number sing --layer late`. The rule is
@@ -17,10 +17,13 @@ and analyse inflected forms from a small, cited, executable grammar.
 > yers, locality from the right, that a full vowel is a domain boundary, that
 > the operational pass equals an independent declarative specification
 > (`havlik_spec`), that the pass deletes exactly the weak yers
-> (`havlik_length_add`), and that `late (late s) = late s` on strings
-> (`late_late`); 7 618 golden vectors computed by the Lean model — every
-> form of the lexicon included — are checked against the Python
-> implementation by `tests/test_havlik.py`. M3 (v0.3.0) scored the
+> (`havlik_length_add`), that a yer-free prefix is transparent
+> (`havlik_append_prefix`), that a yer vocalises iff an odd number of yers
+> precede the next full vowel (`havlik_yer_strong_iff`), and that
+> `late (late s) = late s` on strings (`late_late`); 7 618 golden vectors
+> computed by the Lean model — every form of the lexicon included — plus
+> 3 905 exhaustive words of length 1..5 over `а о ъ ь к` are checked against
+> the Python implementation by `tests/test_havlik.py`. M3 (v0.3.0) scored the
 > engine on the UD Old East Slavic (Birchbark) treebank (58.6 % generation
 > accuracy on the 2 399 covered tokens, features F1 93.7 %, coverage 16.9 %;
 > [`docs/eval-birchbark.md`](docs/eval-birchbark.md)) and added JSON/TSV
@@ -38,7 +41,7 @@ and analyse inflected forms from a small, cited, executable grammar.
 | **Evaluate** | ✅ M3 | token-level evaluation on UD Old East Slavic Birchbark: coverage, analysis recall, generation accuracy, feature F1, strata, error categories (`oldrus eval`) |
 | **Export** | ✅ M3 | lexicon + forms as JSON or TSV for downstream tools (`oldrus export`) |
 | **Late layer** | ✅ M4 | Havlík's law: `yer_fall`, `apply_layer`, `generate(..., layer="late")`, CLI `--layer late` |
-| **Verify** | ✅ M4 | Lean 4 model of Havlík's law (`lean/`): `havlik_idempotent`, `havlik_spec`, `havlik_length`, `havlik_append`, `havlik_length_add`, `late_late` and 17 more headline theorems (23 headline, 67 with lemmas, plus 8 `by decide` checks), 7 618 golden vectors cross-checked with Python |
+| **Verify** | ✅ M4 | Lean 4 model of Havlík's law (`lean/`): `havlik_idempotent`, `havlik_spec`, `havlik_length`, `havlik_append`, `havlik_length_add`, `havlik_append_prefix`, `weakNext_eq_true_iff`, `havlik_yer_strong_iff`, `late_late` and 18 more headline theorems (27 headline, 77 with lemmas, plus 8 `by decide` checks), 7 618 golden vectors + 3 905 exhaustive vectors cross-checked with Python |
 
 Design principles: deterministic, no model weights, no network access at
 runtime; every ending row and lemma row carries a `source` key documented in
@@ -265,13 +268,13 @@ Limitations are discussed in [`docs/design.md`](docs/design.md).
 ## Quality checks
 
 ```bash
-python -m pytest tests -q        # 148 tests
+python -m pytest tests -q        # 153 tests
 oldrus info
 oldrus features --demo
 python scripts/fetch_eval.py && oldrus eval --data eval_data/UD_Old_East_Slavic-Birchbark
 
 # Lean 4 model (M4): requires elan / Lean 4.37.1
-cd lean && lake build && lake env lean --run HavlikVectors.lean && cd ..
+cd lean && lake build && lake env lean --run HavlikVectors.lean && lake env lean --run HavlikExhaustive.lean && cd ..
 ```
 
 Tests cover the feature model, orthographic folds, structural validation of
@@ -283,7 +286,9 @@ harness (UD parsing, normalisation, UD→engine mapping, metrics on a toy
 treebank, error categories), the JSON/TSV exports, and (M4) Havlík's law:
 the rule, `apply_layer`, the late layer in `generate`/`generate_all`/CLI and
 agreement with the 7 618 Lean golden vectors in `lean/havlik_vectors.json`
-(covering every form of the lexicon), and the Lean `#guard` table.
+(covering every form of the lexicon), the 3 905 exhaustive vectors in
+`lean/havlik_exhaustive.json` (every word of length 1..5 over `а о ъ ь к`),
+the parity form of the rule on all of them, and the Lean `#guard` table.
 
 ## Roadmap
 
@@ -296,6 +301,7 @@ agreement with the 7 618 Lean golden vectors in `lean/havlik_vectors.json`
 | **M4** ✅ | 0.4.0 | Late-orthography layer (Havlík's law: `yer_fall`, `--layer late`); Lean 4 model in `lean/` with proved idempotence and 10 more headline theorems (21 with lemmas); 78 golden vectors cross-checked with Python; CI job `lean` |
 | **M4.1** ✅ | 0.4.1 | Lean extension: declarative specification `spec` proved equivalent to the operational pass (`havlik_spec`), length bound (`havlik_length`), `#guard` checks, golden vectors for the whole lexicon (7 618 vectors) |
 | **M4.2** ✅ | 0.4.2 | Lean strengthening: composition law (`havlik_append`), conservation (`havlik_length_add`, `havlik_length_eq_iff`), skeleton/subsequence invariants (`havlik_filter_cons`, `havlik_sublist_filter_notYer`), embedded yer runs (`havlik_yerRun_even/odd`), string-level theorems (`late_late`, `late_of_noYerString`, `late_noYerString`), `#guard` facts restated as `by decide` theorems |
+| **M4.3** ✅ | 0.4.3 | Lean parity form (`weakNext_eq_true_iff`, `weakNext_eq_false_iff`, `havlik_yer_strong_iff`), yer-free prefix transparency (`havlik_append_prefix`), exhaustive vectors over `а о ъ ь к` length 1..5 (`HavlikExhaustive.lean` → `havlik_exhaustive.json`, 3 905 words), CI regenerates and diffs both vector files |
 
 Details, scope boundaries and acceptance criteria: [`docs/design.md`](docs/design.md).
 Release notes: [`docs/releases/`](docs/releases/).
@@ -358,7 +364,7 @@ offline use, provenance, and teachability.
 Birchbark 树库上做可复现评测（数据用脚本下载，不随仓库分发）；M4 用 Lean 4
 形式化并机器验证哈夫利克定律（弱化元音脱落）片段。
 
-现状：**M4（v0.4.2）——音系层次（哈夫利克定律）+ Lean 4 形式化**。在 M1 名词性
+现状：**M4（v0.4.3）——音系层次（哈夫利克定律）+ Lean 4 形式化**。在 M1 名词性
 词形（名词 206、形容词 21、代词 11、数词 4；16 个范式 513 行）、M2 动词引擎
 （129 个动词、6 个动词范式文件 194 行，13 536 个生成形式）与 M3 评测/导出之上，
 新增：
@@ -370,15 +376,21 @@ Birchbark 树库上做可复现评测（数据用脚本下载，不随仓库分�
 `havlik (havlik w) = havlik w`（幂等）、输出不含弱化元音、右侧局部性、
 完整元音为分段边界、纯弱化元音链中每隔一个发声，v0.4.1 的**声明式规格** `spec`
 （只读输入词判定弱化元音强弱）与操作式过程等价（`havlik_spec`）、过程不会加长词
-（`havlik_length`），以及 v0.4.2 新增的拼接律 `havlik_append`、守恒律
+（`havlik_length`），v0.4.2 的拼接律 `havlik_append`、守恒律
 `havlik_length_add`（删掉的恰好是弱化元音）、辅音骨架不变
 `havlik_filter_cons` / 非弱化元音段按序保留 `havlik_sublist_filter_notYer`、
 任意位置的弱化元音链"每隔一个发声" `havlik_yerRun_even/odd`、字符串级幂等
-`late_late` 等 23 条主要定理（连同引理共 67 条，另 8 条 `by decide` 检查），
+`late_late`，以及 v0.4.3 新增的**奇偶形式**（一个弱化元音发声当且仅当它与下一个
+完整元音之间（或到词尾）有奇数个弱化元音：`weakNext_eq_true_iff`、
+`weakNext_eq_false_iff`、`havlik_yer_strong_iff`）与无弱化元音前缀透明性
+`havlik_append_prefix` 等 27 条主要定理（连同引理共 77 条，另 8 条 `by decide`
+检查；v0.4.2 说明中的"67 条"多算了一条文档字符串，实际为 66 条，此处一并更正），
 构建期还有 `#guard` 词表检查；Lean 模型算出的
-7 618 组金标准向量（`lean/havlik_vectors.json`，含词库全部 7 558 个形式）
-由 `tests/test_havlik.py` 与 Python 实现逐一比对，并检查 `lean/lexicon_words.txt`
-与词库同步；CI 新增 `lean` 作业，重新生成向量并与已提交文件比对。
+7 618 组金标准向量（`lean/havlik_vectors.json`，含词库全部 7 558 个形式）与
+3 905 组穷举向量（`lean/havlik_exhaustive.json`，字母表 `а о ъ ь к`、长度
+1..5 的全部词）由 `tests/test_havlik.py` 与 Python 实现逐一比对（另用独立实现的
+奇偶形式交叉验证），并检查 `lean/lexicon_words.txt` 与词库同步；CI `lean` 作业
+重新生成两份向量文件并与已提交文件比对。
 需要说明：定理针对的是规则在段序列上的 Lean 模型，Python 实现靠差分测试绑定，
 不声称覆盖类比、方言与历时变异（模型给出规则结果 `влком`、`кде`、`любов`，
 而非文献/现代的 `волком`、`где`、`любовь`）。

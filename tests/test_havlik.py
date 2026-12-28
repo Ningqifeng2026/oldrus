@@ -25,12 +25,17 @@ from oldrus import (
 )
 from oldrus.cli import main
 from oldrus.lexicon import load_lexicon
+from oldrus.phonology import FULL_VOWELS, STRONG_YER, YERS
 
 ROOT = Path(__file__).resolve().parents[1]
 LEAN_DIR = ROOT / "lean"
 VECTORS_FILE = LEAN_DIR / "havlik_vectors.json"
 WORDS_FILE = LEAN_DIR / "lexicon_words.txt"
 VECTORS_FORMAT = "oldrus-havlik-vectors/2"
+EXHAUSTIVE_FILE = LEAN_DIR / "havlik_exhaustive.json"
+EXHAUSTIVE_FORMAT = "oldrus-havlik-exhaustive/1"
+EXHAUSTIVE_ALPHABET = "аоъьк"
+EXHAUSTIVE_MAX_LEN = 5
 
 
 def lexicon_forms():
@@ -48,6 +53,10 @@ def run(capsys, *argv):
 def load_vectors():
     payload = json.loads(VECTORS_FILE.read_text(encoding="utf-8"))
     return payload
+
+
+def load_exhaustive():
+    return json.loads(EXHAUSTIVE_FILE.read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------------------
@@ -126,8 +135,10 @@ def test_lean_project_files_exist():
     assert (LEAN_DIR / "OldRus" / "Havlik.lean").is_file()
     assert (LEAN_DIR / "OldRus" / "Checks.lean").is_file()
     assert (LEAN_DIR / "HavlikVectors.lean").is_file()
+    assert (LEAN_DIR / "HavlikExhaustive.lean").is_file()
     assert WORDS_FILE.is_file()
     assert VECTORS_FILE.is_file()
+    assert EXHAUSTIVE_FILE.is_file()
 
 
 def test_golden_vectors_format():
@@ -188,6 +199,91 @@ def test_golden_vectors_cover_the_interesting_configurations():
     # word without yers is unchanged
     assert late["столъ"] == "стол"
     assert late["землꙗ"] == "землꙗ"
+
+
+# ---------------------------------------------------------------------------
+# Exhaustive vectors (every word of length 1..5 over а о ъ ь к)
+# ---------------------------------------------------------------------------
+
+
+def test_exhaustive_vectors_format():
+    payload = load_exhaustive()
+    assert payload["format"] == EXHAUSTIVE_FORMAT
+    assert payload["alphabet"] == EXHAUSTIVE_ALPHABET
+    assert payload["maxLength"] == EXHAUSTIVE_MAX_LEN
+    vectors = payload["vectors"]
+    assert len(vectors) == 3905
+    words = [v["word"] for v in vectors]
+    assert len(words) == len(set(words)), "duplicate vector words"
+    for v in vectors:
+        assert set(v) == {"word", "late"}
+        assert v["word"]
+        assert set(v["word"]) <= set(EXHAUSTIVE_ALPHABET)
+        assert len(v["word"]) <= EXHAUSTIVE_MAX_LEN
+
+
+def test_exhaustive_vectors_cover_all_words():
+    from itertools import product
+
+    vectors = load_exhaustive()["vectors"]
+    words = [v["word"] for v in vectors]
+    expected = [
+        "".join(p)
+        for n in range(1, EXHAUSTIVE_MAX_LEN + 1)
+        for p in product(EXHAUSTIVE_ALPHABET, repeat=n)
+    ]
+    assert words == expected
+
+
+def test_python_agrees_with_lean_on_exhaustive_vectors():
+    vectors = load_exhaustive()["vectors"]
+    mismatches = [
+        (v["word"], v["late"], yer_fall(v["word"]))
+        for v in vectors
+        if yer_fall(v["word"]) != v["late"]
+    ]
+    assert mismatches == []
+    for v in vectors:
+        assert "ъ" not in v["late"] and "ь" not in v["late"], v
+        assert yer_fall(v["late"]) == v["late"], v
+
+
+def test_exhaustive_vectors_agree_with_golden_vectors():
+    golden = {v["word"]: v["late"] for v in load_vectors()["vectors"]}
+    vectors = load_exhaustive()["vectors"]
+    overlap = [v for v in vectors if v["word"] in golden]
+    assert overlap, "exhaustive and golden vectors do not overlap at all"
+    for v in overlap:
+        assert golden[v["word"]] == v["late"], v
+
+
+def parity_late(word):
+    """The parity form of the law, implemented independently of ``yer_fall``.
+
+    A yer vocalises iff an odd number of yers precede the next full vowel
+    (or the end of the word); otherwise it is dropped.  This is the
+    statement proved in Lean as ``havlik_yer_strong_iff``.
+    """
+    out = []
+    for i, ch in enumerate(word):
+        if ch not in YERS:
+            out.append(ch)
+            continue
+        count = 0
+        for c in word[i + 1:]:
+            if c in FULL_VOWELS:
+                break
+            if c in YERS:
+                count += 1
+        if count % 2 == 1:
+            out.append(STRONG_YER[ch])
+    return "".join(out)
+
+
+def test_exhaustive_vectors_obey_the_parity_form():
+    vectors = load_exhaustive()["vectors"]
+    for v in vectors:
+        assert parity_late(v["word"]) == v["late"], v
 
 
 # ---------------------------------------------------------------------------

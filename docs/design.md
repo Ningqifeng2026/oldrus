@@ -1,7 +1,7 @@
 # oldrus — design record
 
 - Status: **M4** (phonological layers: Havlík's law + Lean 4 model),
-  `oldrus` 0.4.2, 2026-12-28; M3 (evaluation on UD Birchbark + exports)
+  `oldrus` 0.4.3, 2026-12-28; M3 (evaluation on UD Birchbark + exports)
   0.3.0, M2 (verbal engine) 0.2.0, M1 (nominal engine) 0.1.0 and M0
   (skeleton) 0.0.1 done 2026-12-23
 - Related: [`research/prior-art.md`](research/prior-art.md), [`references.md`](references.md)
@@ -316,7 +316,7 @@ oldrus export [--format json|tsv] [--table forms|lemmas] [--pos POS] [--lemma LE
 ```
 
 All examples above are exercised by `tests/test_generate_analyze.py` and
-`tests/test_cli.py` (v0.4.1, 148 tests green). `oldrus info` and
+`tests/test_cli.py` (v0.4.3, 153 tests green). `oldrus info` and
 `oldrus features [--demo]` existed at M0; nominal commands M1; verb flags,
 `phrase` and verb-aware `paradigm`/`analyze`/`lexicon`/`info` M2; `eval` and
 `export` M3; `--layer` M4.
@@ -342,16 +342,18 @@ oldrus/
 │  └─ __main__.py
 ├─ lean/               ✅M4  Lean 4 project (lean-toolchain v4.37.1, lakefile.lean,
 │                            OldRus/Havlik.lean (model + theorems), OldRus/Checks.lean (#guard),
-│                            HavlikVectors.lean -> havlik_vectors.json, lexicon_words.txt, README.md)
+│                            HavlikVectors.lean -> havlik_vectors.json,
+│                            HavlikExhaustive.lean -> havlik_exhaustive.json,
+│                            lexicon_words.txt, README.md)
 ├─ scripts/            ✅M3  fetch_eval.py (downloads UD data; nothing bundled);
 │                      ✅M4  export_havlik_words.py (lexicon surface forms -> lean/lexicon_words.txt)
-├─ tests/              M0–M4  8 files, 148 tests (test_havlik.py: Lean golden vectors + late layer)
+├─ tests/              M0–M4  8 files, 153 tests (test_havlik.py: Lean golden + exhaustive vectors, late layer)
 └─ docs/
    ├─ design.md
    ├─ eval-birchbark.md  ✅M3  evaluation report (coverage, accuracy, error analysis)
    ├─ references.md
    ├─ research/prior-art.md
-   └─ releases/        per-release notes (v0.0.1.md, v0.1.0.md, v0.2.0.md, v0.3.0.md, v0.4.0.md, v0.4.1.md, v0.4.2.md)
+   └─ releases/        per-release notes (v0.0.1.md, v0.1.0.md, v0.2.0.md, v0.3.0.md, v0.4.0.md, v0.4.1.md, v0.4.2.md, v0.4.3.md)
 ```
 
 Licensing: code (`src/`, `scripts/`, `tests/`) is MIT. Grammar tables
@@ -396,14 +398,16 @@ and keeps its own licence.
 
 ## 9. Lean 4 verification of Havlík's law (M4, implemented)
 
-> **Status (v0.4.2):** implemented in `lean/` (Lean 4.37.1, no dependencies
+> **Status (v0.4.3):** implemented in `lean/` (Lean 4.37.1, no dependencies
 > beyond the core library). `lake build` checks every theorem below and runs
 > the `#guard` table in `OldRus/Checks.lean`; 7618 golden vectors (78 curated
 > + every form of the lexicon) are computed by the Lean model (`lake env lean
-> --run HavlikVectors.lean` → `lean/havlik_vectors.json`) and
+> --run HavlikVectors.lean` → `lean/havlik_vectors.json`) and 3905 exhaustive
+> vectors over `а о ъ ь к` (length 1..5, `lake env lean --run
+> HavlikExhaustive.lean` → `lean/havlik_exhaustive.json`);
 > `tests/test_havlik.py` asserts that `oldrus.phonology.yer_fall` agrees
-> with all of them. CI job `lean` runs `lake build` and re-checks that the
-> committed vector file is exactly what the model produces.
+> with all of them. CI job `lean` runs `lake build` and re-checks that both
+> committed vector files are exactly what the model produces.
 
 Target fragment: **Havlík's law** (yer fall and vocalisation) as an abstract
 rewrite on a list of segments.
@@ -463,7 +467,18 @@ Theorems actually proved (`lean/OldRus/Havlik.lean`):
   the end) and `k+1` before a weak yer (generalises the chain theorems);
 - `Seg.toChar_ofChar`, `stringOfSegs_segsOfString`, `late_late`,
   `late_of_noYerString`, `late_noYerString` (v0.4.2) — string-level facts:
-  `late (late s) = late s`, and a string without yers is fixed by `late`.
+  `late (late s) = late s`, and a string without yers is fixed by `late`;
+- `havlik_append_prefix : NoYer u → havlik (u ++ v) = u ++ havlik v`
+  (v0.4.3) — a yer-free prefix is transparent (proved from `foldr_noYer_state`,
+  which composes a yer-free suffix with an arbitrary initial state; the test
+  `Seg.isFull` marks full vowels);
+- `weakNext_eq_true_iff : weakNext w = true ↔ yersBeforeFull w % 2 = 0` and
+  `weakNext_eq_false_iff` (v0.4.3) — the **parity form** of the law: a yer is
+  weak iff the number of yers before the next full vowel (or the end of the
+  word) is even;
+- `havlik_yer_strong_iff : havlik (y :: rest) = Seg.vowelOf y :: havlik rest
+  ↔ yersBeforeFull rest % 2 = 1` (v0.4.3, for any yer `y`) — a yer vocalises
+  iff an odd number of yers precede the next full vowel.
 
 Determinism is definitional (`havlik` is a function); nothing about it is
 claimed beyond that.
@@ -482,6 +497,16 @@ claimed beyond that.
   format, uniqueness and coverage of the configurations (final yer, yer
   chains, yer before full vowel, `ѣ`, yer-free words), and keeps
   `lexicon_words.txt` in sync with the lexicon.
+- **Exhaustive vectors** (v0.4.3): `lake env lean --run HavlikExhaustive.lean`
+  evaluates the Lean model on every word of length 1..5 over the alphabet
+  `а о ъ ь к` (3905 words, no duplicates) and writes
+  `lean/havlik_exhaustive.json` (`format: oldrus-havlik-exhaustive/1`,
+  fields `alphabet`, `maxLength`, `vectors`). `tests/test_havlik.py` checks
+  that `yer_fall` agrees on all 3905, that the vector set is exactly the
+  product of the alphabet for lengths 1..5, that outputs are idempotent and
+  yer-free, and that an independent Python implementation of the parity form
+  (vocalise iff an odd number of yers precede the next full vowel) gives the
+  same results.
 - **Honest claim**: the theorems are about the Lean model of the rule on
   segment lists. They do not prove the Python implementation correct, nor
   that the rule as stated covers analogy, dialectal and chronological
@@ -490,8 +515,8 @@ claimed beyond that.
   Python↔Lean link is differential testing on the golden vectors.
 - **Toolchain**: Lean 4.37.1 via `elan`, pinned in `lean/lean-toolchain`;
   CI job `lean` (`.github/workflows/ci.yml`) installs elan, runs
-  `lake build`, regenerates `havlik_vectors.json` and fails on any diff
-  against the committed file.
+  `lake build`, regenerates `havlik_vectors.json` and
+  `havlik_exhaustive.json` and fails on any diff against the committed files.
 
 ## 10. Milestones
 
@@ -504,6 +529,7 @@ claimed beyond that.
 | M4 ✅ | 0.4.0 | Lean 4 Havlík model + golden vectors + Python `late` layer + differential tests + Lean CI | 146 tests green; `lake build` proves `havlik_idempotent` plus locality/domain/yer-run theorems (§9); 78 Lean golden vectors matched by `oldrus.phonology.yer_fall`; `generate(..., layer="late")` and CLI `--layer`; CI job `lean` green; release notes (done 2026-12-24) |
 | M4.1 ✅ | 0.4.1 | Lean extension: declarative specification `spec` + equivalence theorem, length bound, `#guard` checks, golden vectors for the whole lexicon | 148 tests green; `havlik_spec` and `havlik_length` proved; `#guard` table in `OldRus/Checks.lean`; 7618 golden vectors covering all 7558 lexicon forms; CI job `lean` green; release notes (done 2026-12-24) |
 | M4.2 ✅ | 0.4.2 | Lean strengthening: composition law, conservation, skeleton/subsequence invariants, embedded yer runs, string-level theorems, `by decide` theorems | 148 tests green; `havlik_append`, `havlik_length_add`, `havlik_filter_cons`, `havlik_sublist_filter_notYer`, `havlik_yerRun_even/odd`, `late_late`, `late_of_noYerString`, `late_noYerString` proved; `checkWords_*` and named instances as theorems; `lake build` green; CI job `lean` green; release notes (done 2026-12-28) |
+| M4.3 ✅ | 0.4.3 | Lean parity form + prefix transparency + exhaustive vectors | 153 tests green; `havlik_append_prefix`, `weakNext_eq_true_iff`, `weakNext_eq_false_iff`, `havlik_yer_strong_iff` proved; `HavlikExhaustive.lean` → `havlik_exhaustive.json` (3905 vectors over `а о ъ ь к`, length 1..5) matched by `yer_fall` and by the parity form; CI job `lean` regenerates and diffs both vector files; release notes (done 2026-12-28) |
 
 ## 11. Risks and open questions
 

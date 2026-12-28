@@ -455,6 +455,43 @@ theorem havlik_append (u v : List Seg) :
   simp only [List.nil_append] at h
   rw [h]
 
+/-- Is the segment a full vowel? -/
+def Seg.isFull : Seg → Bool
+  | .full _ => true
+  | _ => false
+
+@[simp] theorem Seg.isFull_full (c : Char) : Seg.isFull (.full c) = true := rfl
+@[simp] theorem Seg.isFull_cons (c : Char) : Seg.isFull (.cons c) = false := rfl
+@[simp] theorem Seg.isFull_yerHard : Seg.isFull .yerHard = false := rfl
+@[simp] theorem Seg.isFull_yerSoft : Seg.isFull .yerSoft = false := rfl
+
+/-- Processing a yer-free word `u` from any state: `u` is copied out
+unchanged, and the flag is `false` if `u` contains a full vowel (else it is
+left as it was). -/
+theorem foldr_noYer_state : ∀ (u : List Seg), NoYer u → ∀ (w0 : Bool) (o : List Seg),
+    u.foldr step { weak := w0, out := o }
+      = { weak := (if u.any Seg.isFull then false else w0), out := u ++ o }
+  | [], _, w0, o => by simp [List.any]
+  | .full c :: rest, hu, w0, o => by
+      have ih := foldr_noYer_state rest hu.2 w0 o
+      have hany : (Seg.full c :: rest).any Seg.isFull = true := by simp [List.any]
+      rw [List.foldr_cons, ih]
+      simp [step, hany]
+  | .cons c :: rest, hu, w0, o => by
+      have ih := foldr_noYer_state rest hu.2 w0 o
+      rw [List.foldr_cons, ih]
+      simp [step, List.any]
+  | .yerHard :: _, hu, _, _ => by simp [NoYer, Seg.isYer] at hu
+  | .yerSoft :: _, hu, _, _ => by simp [NoYer, Seg.isYer] at hu
+
+/-- **A yer-free prefix is transparent**: what follows it cannot change it,
+and it cannot change what follows.  `havlik_of_noYer` is the special case
+`v = []`. -/
+theorem havlik_append_prefix (u v : List Seg) (hu : NoYer u) :
+    havlik (u ++ v) = u ++ havlik v := by
+  rw [havlik_append, foldr_noYer_state u hu (!weakNext v) []]
+  simp
+
 /-! ### Conservation: exactly the weak yers are deleted -/
 
 /-- Number of weak yers in a word: yers whose next vowel to the right is a
@@ -693,6 +730,126 @@ theorem havlik_yerRun_odd (y : Seg) (hy : Seg.isYer y = true) (k : Nat) (rest : 
       = List.replicate (if weakNext rest then k else k + 1) (Seg.vowelOf y) ++ havlik rest := by
   rw [havlik_append, yerRun_fold_odd y hy k (!weakNext rest) []]
   cases h : weakNext rest <;> simp
+
+/-! ### The parity form of the law
+
+The classical statement of Havlík's law counts yers: a yer is strong iff an
+odd number of yers stand between it and the next full vowel.  `weakNext`
+speaks about "the next vowel to the right" instead; the two readings agree. -/
+
+/-- Number of yers before the first full vowel (all yers if there is no full
+vowel; consonants are skipped). -/
+def yersBeforeFull : List Seg → Nat
+  | [] => 0
+  | .full _ :: _ => 0
+  | .yerHard :: rest => 1 + yersBeforeFull rest
+  | .yerSoft :: rest => 1 + yersBeforeFull rest
+  | .cons _ :: rest => yersBeforeFull rest
+
+theorem mod_two_add_one_of_even (k : Nat) (h : k % 2 = 0) : (1 + k) % 2 = 1 := by omega
+
+theorem mod_two_add_one_of_odd (k : Nat) (h : k % 2 = 1) : (1 + k) % 2 = 0 := by omega
+
+/-- The next vowel to the right is a full vowel (or absent) iff an even
+number of yers stand before the first full vowel. -/
+theorem weakNext_eq_true_iff : ∀ (w : List Seg),
+    weakNext w = true ↔ yersBeforeFull w % 2 = 0
+  | [] => by simp [weakNext, yersBeforeFull]
+  | .full _ :: _ => by simp [weakNext, yersBeforeFull]
+  | .cons _ :: rest => by
+      simp only [weakNext, yersBeforeFull]
+      exact weakNext_eq_true_iff rest
+  | .yerHard :: rest => by
+      have ih := weakNext_eq_true_iff rest
+      simp only [weakNext, yersBeforeFull]
+      cases hw : weakNext rest with
+      | true =>
+          have hk : yersBeforeFull rest % 2 = 0 := ih.mp hw
+          simp [mod_two_add_one_of_even _ hk]
+      | false =>
+          have hk : ¬ yersBeforeFull rest % 2 = 0 := by
+            intro hc
+            have h' : weakNext rest = true := ih.mpr hc
+            rw [hw] at h'
+            exact absurd h' (by decide)
+          have h1 : yersBeforeFull rest % 2 = 1 := by
+            rcases Nat.mod_two_eq_zero_or_one (yersBeforeFull rest) with h0 | h1
+            · exact absurd h0 hk
+            · exact h1
+          simp [mod_two_add_one_of_odd _ h1]
+  | .yerSoft :: rest => by
+      have ih := weakNext_eq_true_iff rest
+      simp only [weakNext, yersBeforeFull]
+      cases hw : weakNext rest with
+      | true =>
+          have hk : yersBeforeFull rest % 2 = 0 := ih.mp hw
+          simp [mod_two_add_one_of_even _ hk]
+      | false =>
+          have hk : ¬ yersBeforeFull rest % 2 = 0 := by
+            intro hc
+            have h' : weakNext rest = true := ih.mpr hc
+            rw [hw] at h'
+            exact absurd h' (by decide)
+          have h1 : yersBeforeFull rest % 2 = 1 := by
+            rcases Nat.mod_two_eq_zero_or_one (yersBeforeFull rest) with h0 | h1
+            · exact absurd h0 hk
+            · exact h1
+          simp [mod_two_add_one_of_odd _ h1]
+
+/-- The next vowel to the right is a weak yer iff an odd number of yers
+stand before the first full vowel. -/
+theorem weakNext_eq_false_iff (w : List Seg) :
+    weakNext w = false ↔ yersBeforeFull w % 2 = 1 := by
+  have h := weakNext_eq_true_iff w
+  rcases Nat.mod_two_eq_zero_or_one (yersBeforeFull w) with hk | hk
+  · have hb : weakNext w = true := h.mpr hk
+    simp [hb, hk]
+  · have hb : ¬ weakNext w = true := fun hc => by
+      have h' := h.mp hc
+      rw [hk] at h'
+      exact absurd h' (by decide)
+    have hb' : weakNext w = false := by
+      cases hw : weakNext w <;> simp_all
+    simp [hb', hk]
+
+/-- **A yer is vocalised iff an odd number of yers stand between it and the
+next full vowel** (the parity form of Havlík's law). -/
+theorem havlik_yer_strong_iff (y : Seg) (hy : y.isYer = true) (rest : List Seg) :
+    havlik (y :: rest) = Seg.vowelOf y :: havlik rest ↔ yersBeforeFull rest % 2 = 1 := by
+  rw [havlik_spec, havlik_spec]
+  cases y with
+  | full _ => simp [Seg.isYer] at hy
+  | cons _ => simp [Seg.isYer] at hy
+  | yerHard =>
+      cases hw : weakNext rest with
+      | false =>
+          have h1 : yersBeforeFull rest % 2 = 1 := (weakNext_eq_false_iff rest).mp hw
+          simp [spec, hw, Seg.vowelOf, h1]
+      | true =>
+          have h1 : ¬ yersBeforeFull rest % 2 = 1 := by
+            rw [← weakNext_eq_false_iff]
+            simp [hw]
+          simp only [spec, hw, ite_true]
+          constructor
+          · intro heq
+            have hl := congrArg List.length heq
+            simp at hl
+          · intro hc; exact absurd hc h1
+  | yerSoft =>
+      cases hw : weakNext rest with
+      | false =>
+          have h1 : yersBeforeFull rest % 2 = 1 := (weakNext_eq_false_iff rest).mp hw
+          simp [spec, hw, Seg.vowelOf, h1]
+      | true =>
+          have h1 : ¬ yersBeforeFull rest % 2 = 1 := by
+            rw [← weakNext_eq_false_iff]
+            simp [hw]
+          simp only [spec, hw, ite_true]
+          constructor
+          · intro heq
+            have hl := congrArg List.length heq
+            simp at hl
+          · intro hc; exact absurd hc h1
 
 /-! ### From segments back to strings -/
 

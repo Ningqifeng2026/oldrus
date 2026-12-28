@@ -68,3 +68,8 @@ jobs:
         run: |
           lake env lean --run HavlikVectors.lean
           git diff --exit-code havlik_vectors.json
+      - name: Regenerate exhaustive vectors and check the committed file is current
+        working-directory: lean
+        run: |
+          lake env lean --run HavlikExhaustive.lean
+          git diff --exit-code havlik_exhaustive.json
