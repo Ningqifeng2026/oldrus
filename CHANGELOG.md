@@ -4,6 +4,49 @@ All notable changes to `oldrus` are documented here. The project follows a
 milestone-based versioning: each milestone closes with a release whose notes
 are stored in `docs/releases/`.
 
+## [0.4.2] — 2026-12-28
+
+M4.2 — Lean 4 strengthening: composition law, conservation, skeleton and
+subsequence invariants, embedded yer runs, string-level theorems, and the
+`#guard` table restated as `by decide` theorems.  No change to the Python
+rule or to the public API.
+
+### Added
+- `lean/OldRus/Havlik.lean`:
+  - `foldr_pass`, `havlik_append : havlik (u ++ v) = (u.foldr step { weak := !weakNext v, out := [] }).out ++ havlik v`
+    — composition law for an arbitrary suffix (`havlik_append_full` is its
+    special case);
+  - `weakYerCount`, `spec_length_add`, `havlik_length_add`,
+    `weakYerCount_pos_of_weakNext_false`, `weakYerCount_eq_zero_iff_noYer`,
+    `havlik_length_eq_iff` — conservation: the late layer deletes exactly the
+    weak yers; length is preserved iff the word has no yer;
+  - `Seg.isCons` (+ simp lemmas), `Seg.isYer_*` head lemmas,
+    `spec_filter_cons`, `havlik_filter_cons`,
+    `spec_sublist_filter_notYer`, `havlik_sublist_filter_notYer` — only yers
+    are touched: the consonant skeleton is invariant and every non-yer
+    segment of the input survives in order as a subsequence of the output;
+  - `Seg.vowelOf`, `step_vowel`, `step_yer_pair`, `yerRun_fold_even`,
+    `yerRun_fold_odd`, `havlik_yerRun_even`, `havlik_yerRun_odd` — "every
+    other yer" for a run of yers anywhere in a word, in front of an arbitrary
+    suffix (`2k` yers give `k` vowels; `2k+1` yers give `k` before a full
+    vowel or at the end, `k+1` before a weak yer);
+  - `Seg.toChar_ofChar`, `stringOfSegs_segsOfString`, `isCanonical` (+ 5
+    lemmas), `spec_canonical`, `segsOfString_canonical`,
+    `segsOfString_stringOfSegs_of_canonical`, `havlik_canonical`, `late_late`,
+    `late_of_noYerString`, `late_noYerString` — string-level facts, notably
+    `late (late s) = late s` and identity on strings without yers.
+- `lean/OldRus/Checks.lean`: the three `#guard` facts restated as `by decide`
+  theorems (`checkWords_sound`, `checkWords_stable`, `checkWords_noYer`) and
+  named instances `late_volk`, `late_den`, `late_otec`, `late_solnce`,
+  `late_zemlja`.
+- `docs/releases/v0.4.2.md`.
+
+### Changed
+- `lean/README.md`, `docs/design.md` §9/§10, README status/milestones,
+  version 0.4.1 → 0.4.2.
+- Theorem count: `OldRus/Havlik.lean` 27 → 67 theorems, `OldRus/Checks.lean`
+  8 (3 tables + 5 named instances); 75 declarations in total.
+
 ## [0.4.1] — 2026-12-24
 
 M4.1 — Lean 4 extension: declarative specification, more theorems, golden

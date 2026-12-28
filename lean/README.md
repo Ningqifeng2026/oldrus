@@ -18,10 +18,30 @@ strong yers vocalise (`ъ → о`, `ь → е`).
     definition that classifies a yer from the *input* word alone (a yer is
     weak iff the next vowel to its right is a full vowel); proved via the
     invariant `fold_weak` on the `Pass.weak` flag;
-  - `havlik_length` — the pass never lengthens a word.
+  - `havlik_length` — the pass never lengthens a word;
+  - `havlik_append` (v0.4.2) — composition law for an arbitrary suffix:
+    `havlik (u ++ v) = (u.foldr step { weak := !weakNext v, out := [] }).out ++ havlik v`
+    (`havlik_append_full` is its special case);
+  - `weakYerCount`, `havlik_length_add`, `havlik_length_eq_iff` (v0.4.2) —
+    conservation: `(havlik w).length + weakYerCount w = w.length`, i.e. the
+    late layer deletes exactly the weak yers; `(havlik w).length = w.length ↔ NoYer w`;
+  - `havlik_filter_cons`, `havlik_sublist_filter_notYer` (v0.4.2) — only
+    yers are touched: the consonant skeleton `filter Seg.isCons` is invariant
+    and every non-yer segment of the input survives, in order, in the output;
+  - `havlik_yerRun_even`, `havlik_yerRun_odd` (v0.4.2) — "every other yer"
+    for a run of yers standing anywhere in a word: `2 * k` yers always give
+    `k` vowels, `2 * k + 1` yers give `k` before a full vowel (or at the end)
+    and `k + 1` before a weak yer (generalises the chain theorems);
+  - `Seg.toChar_ofChar`, `stringOfSegs_segsOfString`, `late_late`,
+    `late_of_noYerString`, `late_noYerString` (v0.4.2) — the same facts at
+    the string level: `ofChar`/`toChar` are inverse, `late (late s) = late s`,
+    and a string without yers is fixed by `late`.
 - `OldRus/Checks.lean` — `#guard` checks at build time: a curated table of
   words is evaluated by `late`, the outputs are stable under `late` and
-  contain no yers.
+  contain no yers.  The same facts are also `by decide` theorems
+  (`checkWords_sound`, `checkWords_stable`, `checkWords_noYer`, plus the
+  named instances `late_volk`, `late_den`, `late_otec`, `late_solnce`,
+  `late_zemlja`).
 - `HavlikVectors.lean` — renders the golden vector set: curated words plus
   every word of `lexicon_words.txt`; running it writes
   `havlik_vectors.json` (format `oldrus-havlik-vectors/2`) with the Lean

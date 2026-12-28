@@ -86,6 +86,11 @@ def Seg.isYer : Seg → Bool
   | .yerSoft => true
   | _ => false
 
+@[simp] theorem Seg.isYer_full (c : Char) : (Seg.full c).isYer = false := rfl
+@[simp] theorem Seg.isYer_cons (c : Char) : (Seg.cons c).isYer = false := rfl
+@[simp] theorem Seg.isYer_yerHard : Seg.yerHard.isYer = true := rfl
+@[simp] theorem Seg.isYer_yerSoft : Seg.yerSoft.isYer = true := rfl
+
 /-- The segments of a word written in the early (yer-preserving) layer. -/
 def segsOfString (s : String) : List Seg := s.toList.map Seg.ofChar
 
@@ -410,5 +415,402 @@ theorem havlik_length (w : List Seg) : (havlik w).length ≤ w.length := by
 theorem havlik_append_full_single (w : List Seg) (c : Char) :
     havlik (w ++ [.full c]) = havlik w ++ [.full c] :=
   havlik_append_full w c []
+
+/-! ### Composition: an arbitrary suffix
+
+`havlik_append_full` splits a word at a full vowel.  The following law holds
+for *any* two words and is the semantic content of "the classification of a
+yer depends only on the suffix to its right": the right part `v` is processed
+from the initial state, and `u` is then processed from the state that `v`
+left behind (`weak = !weakNext v`). -/
+
+/-- The state after the pass over `v` records `weak = !weakNext v` and the
+output `havlik v`. -/
+theorem foldr_pass (v : List Seg) :
+    v.foldr step Pass.init = { weak := !weakNext v, out := havlik v } := by
+  have hw : (v.foldr step Pass.init).weak = !weakNext v := fold_weak v
+  have ho : (v.foldr step Pass.init).out = havlik v := rfl
+  cases h : v.foldr step Pass.init with
+  | mk w o =>
+      have h1 : w = !weakNext v := by
+        have h' := hw
+        rw [h] at h'
+        exact h'
+      have h2 : o = havlik v := by
+        have h' := ho
+        rw [h] at h'
+        exact h'
+      rw [h1, h2]
+
+/-- **Composition law**: the late layer of a concatenation is the late layer
+of the right part preceded by the pass over the left part started from the
+classification of the right part.  `havlik_append_full` is the special case
+where the right part starts with a full vowel. -/
+theorem havlik_append (u v : List Seg) :
+    havlik (u ++ v)
+      = (u.foldr step { weak := !weakNext v, out := [] }).out ++ havlik v := by
+  unfold havlik
+  rw [List.foldr_append, foldr_pass v]
+  have h := foldr_append u (!weakNext v) [] (havlik v)
+  simp only [List.nil_append] at h
+  rw [h]
+
+/-! ### Conservation: exactly the weak yers are deleted -/
+
+/-- Number of weak yers in a word: yers whose next vowel to the right is a
+full vowel or absent (`weakNext rest = true`). -/
+def weakYerCount : List Seg → Nat
+  | [] => 0
+  | s :: rest =>
+      match s with
+      | .full _ => weakYerCount rest
+      | .cons _ => weakYerCount rest
+      | .yerHard => (if weakNext rest then 1 else 0) + weakYerCount rest
+      | .yerSoft => (if weakNext rest then 1 else 0) + weakYerCount rest
+
+/-- The specification deletes one letter per weak yer and nothing else. -/
+theorem spec_length_add : ∀ (w : List Seg),
+    (spec w).length + weakYerCount w = w.length
+  | [] => rfl
+  | .full c :: rest => by
+      have ih := spec_length_add rest
+      simp [spec, weakYerCount] at ih ⊢
+      omega
+  | .cons c :: rest => by
+      have ih := spec_length_add rest
+      simp [spec, weakYerCount] at ih ⊢
+      omega
+  | .yerHard :: rest => by
+      have ih := spec_length_add rest
+      cases h : weakNext rest <;> simp [spec, weakYerCount, h] <;> omega
+  | .yerSoft :: rest => by
+      have ih := spec_length_add rest
+      cases h : weakNext rest <;> simp [spec, weakYerCount, h] <;> omega
+
+/-- **Conservation**: the late layer deletes exactly the weak yers,
+`|havlik w| + weakYerCount w = |w|`. -/
+theorem havlik_length_add (w : List Seg) :
+    (havlik w).length + weakYerCount w = w.length := by
+  rw [havlik_spec]
+  exact spec_length_add w
+
+/-- A suffix whose next vowel is a weak yer contains a weak yer. -/
+theorem weakYerCount_pos_of_weakNext_false : ∀ (l : List Seg),
+    weakNext l = false → 0 < weakYerCount l
+  | [], h => by simp [weakNext] at h
+  | .full _ :: _, h => by simp [weakNext] at h
+  | .cons _ :: l, h =>
+      weakYerCount_pos_of_weakNext_false l (by simpa [weakNext] using h)
+  | .yerHard :: l, h => by
+      cases hw : weakNext l with
+      | true => simp [weakYerCount, hw]; omega
+      | false => simp [weakNext, hw] at h
+  | .yerSoft :: l, h => by
+      cases hw : weakNext l with
+      | true => simp [weakYerCount, hw]; omega
+      | false => simp [weakNext, hw] at h
+
+/-- A word has no weak yer iff it has no yer at all. -/
+theorem weakYerCount_eq_zero_iff_noYer : ∀ (w : List Seg),
+    weakYerCount w = 0 ↔ NoYer w
+  | [] => by simp [weakYerCount, NoYer]
+  | .full c :: rest => by
+      have ih := weakYerCount_eq_zero_iff_noYer rest
+      simp [weakYerCount, NoYer, ih]
+  | .cons c :: rest => by
+      have ih := weakYerCount_eq_zero_iff_noYer rest
+      simp [weakYerCount, NoYer, ih]
+  | .yerHard :: rest => by
+      cases hw : weakNext rest with
+      | true => simp [weakYerCount, hw, NoYer]
+      | false =>
+          have hpos := weakYerCount_pos_of_weakNext_false rest hw
+          simp [weakYerCount, hw, NoYer]
+          omega
+  | .yerSoft :: rest => by
+      cases hw : weakNext rest with
+      | true => simp [weakYerCount, hw, NoYer]
+      | false =>
+          have hpos := weakYerCount_pos_of_weakNext_false rest hw
+          simp [weakYerCount, hw, NoYer]
+          omega
+
+/-- The late layer preserves length iff the word has no yer. -/
+theorem havlik_length_eq_iff (w : List Seg) :
+    (havlik w).length = w.length ↔ NoYer w := by
+  rw [← weakYerCount_eq_zero_iff_noYer]
+  have hadd := havlik_length_add w
+  have hle := havlik_length w
+  constructor <;> intro h <;> omega
+
+/-! ### Only yers are touched -/
+
+/-- Is the segment a consonant (neither vowel nor yer)? -/
+def Seg.isCons : Seg → Bool
+  | .cons _ => true
+  | _ => false
+
+@[simp] theorem Seg.isCons_full (c : Char) : Seg.isCons (.full c) = false := rfl
+@[simp] theorem Seg.isCons_cons (c : Char) : Seg.isCons (.cons c) = true := rfl
+@[simp] theorem Seg.isCons_yerHard : Seg.isCons .yerHard = false := rfl
+@[simp] theorem Seg.isCons_yerSoft : Seg.isCons .yerSoft = false := rfl
+
+/-- The specification leaves the consonant skeleton untouched. -/
+theorem spec_filter_cons : ∀ (w : List Seg),
+    (spec w).filter Seg.isCons = w.filter Seg.isCons
+  | [] => rfl
+  | .full c :: rest => by
+      have ih := spec_filter_cons rest
+      simp only [spec, List.filter_cons]
+      simp [ih]
+  | .cons c :: rest => by
+      have ih := spec_filter_cons rest
+      simp only [spec, List.filter_cons]
+      simp [ih]
+  | .yerHard :: rest => by
+      have ih := spec_filter_cons rest
+      cases h : weakNext rest <;> simp only [spec, h, ite_true, List.filter_cons] <;>
+        simp [ih]
+  | .yerSoft :: rest => by
+      have ih := spec_filter_cons rest
+      cases h : weakNext rest <;> simp only [spec, h, ite_true, List.filter_cons] <;>
+        simp [ih]
+
+/-- **Consonant skeleton**: the late layer leaves every consonant exactly
+where it was. -/
+theorem havlik_filter_cons (w : List Seg) :
+    (havlik w).filter Seg.isCons = w.filter Seg.isCons := by
+  rw [havlik_spec]
+  exact spec_filter_cons w
+
+/-- The specification only touches yers: the non-yer segments of the input
+survive, in order, as a subsequence of the output (vocalised yers are
+inserted among them, never anything else). -/
+theorem spec_sublist_filter_notYer : ∀ (w : List Seg),
+    List.Sublist (w.filter (fun s => !Seg.isYer s)) (spec w)
+  | [] => .slnil
+  | .full c :: rest => by
+      have ih := spec_sublist_filter_notYer rest
+      simp
+      exact .cons_cons (.full c) ih
+  | .cons c :: rest => by
+      have ih := spec_sublist_filter_notYer rest
+      simp
+      exact .cons_cons (.cons c) ih
+  | .yerHard :: rest => by
+      have ih := spec_sublist_filter_notYer rest
+      cases h : weakNext rest with
+      | true =>
+          simp [spec, h]
+          exact ih
+      | false =>
+          simp [spec, h]
+          exact .cons (.full 'о') ih
+  | .yerSoft :: rest => by
+      have ih := spec_sublist_filter_notYer rest
+      cases h : weakNext rest with
+      | true =>
+          simp [spec, h]
+          exact ih
+      | false =>
+          simp [spec, h]
+          exact .cons (.full 'е') ih
+
+/-- Every non-yer segment of the input occurs, in order, in the late form. -/
+theorem havlik_sublist_filter_notYer (w : List Seg) :
+    List.Sublist (w.filter (fun s => !Seg.isYer s)) (havlik w) := by
+  rw [havlik_spec]
+  exact spec_sublist_filter_notYer w
+
+/-! ### Maximal runs of yers
+
+The earlier chain theorems (`havlik_yerSoft_even` …) treat a word made of
+yers only.  Here the same "every other yer vocalises" result is proved for a
+run of yers standing anywhere in a word, in front of an arbitrary suffix:
+a run of `2 * k` yers always contributes `k` vowels, and a run of `2 * k + 1`
+yers contributes `k` vowels when the next vowel to the right is a full vowel
+(or absent) and `k + 1` when the next vowel is a weak yer. -/
+
+/-- The vowel a yer vocalises to: `ъ > о`, `ь > е`. -/
+def Seg.vowelOf : Seg → Seg
+  | .yerHard => .full 'о'
+  | _ => .full 'е'
+
+/-- What one step does to a yer, in terms of `vowelOf`. -/
+theorem step_vowel (y : Seg) (hy : Seg.isYer y = true) (st : Pass) :
+    step y st =
+      if st.weak then { weak := false, out := Seg.vowelOf y :: st.out }
+      else { weak := true, out := st.out } := by
+  cases y with
+  | yerHard => rfl
+  | yerSoft => rfl
+  | full _ => simp [Seg.isYer] at hy
+  | cons _ => simp [Seg.isYer] at hy
+
+/-- Two consecutive yers, from any state, emit one vowel and restore the
+state. -/
+theorem step_yer_pair (y : Seg) (hy : Seg.isYer y = true) (w0 : Bool) (o : List Seg) :
+    step y (step y { weak := w0, out := o })
+      = { weak := w0, out := Seg.vowelOf y :: o } := by
+  cases w0 <;> simp [step_vowel y hy]
+
+/-- A run of `2 * k` yers from any state emits `k` vowels and leaves the
+state unchanged. -/
+theorem yerRun_fold_even (y : Seg) (hy : Seg.isYer y = true) :
+    ∀ (k : Nat) (w0 : Bool) (o : List Seg),
+    (List.replicate (2 * k) y).foldr step { weak := w0, out := o }
+      = { weak := w0, out := List.replicate k (Seg.vowelOf y) ++ o }
+  | 0, w0, o => rfl
+  | k + 1, w0, o => by
+      have h : 2 * (k + 1) = 2 * k + 1 + 1 := by omega
+      rw [h, List.replicate_succ, List.replicate_succ, List.foldr_cons, List.foldr_cons,
+          yerRun_fold_even y hy k w0 o,
+          step_yer_pair y hy w0 (List.replicate k (Seg.vowelOf y) ++ o),
+          List.replicate_succ, List.cons_append]
+
+/-- A run of `2 * k + 1` yers from any state emits `k` vowels from a `false`
+state and `k + 1` from a `true` state, and flips the state. -/
+theorem yerRun_fold_odd (y : Seg) (hy : Seg.isYer y = true) :
+    ∀ (k : Nat) (w0 : Bool) (o : List Seg),
+    (List.replicate (2 * k + 1) y).foldr step { weak := w0, out := o }
+      = { weak := !w0, out := List.replicate (if w0 then k + 1 else k) (Seg.vowelOf y) ++ o }
+  | k, w0, o => by
+      rw [List.replicate_succ, List.foldr_cons, yerRun_fold_even y hy k w0 o]
+      cases w0 <;> simp [step_vowel y hy, List.replicate_succ]
+
+/-- A run of `2 * k` yers anywhere in a word yields `k` vocalised vowels,
+whatever follows it. -/
+theorem havlik_yerRun_even (y : Seg) (hy : Seg.isYer y = true) (k : Nat) (rest : List Seg) :
+    havlik (List.replicate (2 * k) y ++ rest)
+      = List.replicate k (Seg.vowelOf y) ++ havlik rest := by
+  rw [havlik_append, yerRun_fold_even y hy k (!weakNext rest) []]
+  simp
+
+/-- A run of `2 * k + 1` yers yields `k` vowels before a full vowel (or at the
+end of the word) and `k + 1` vowels before a weak yer. -/
+theorem havlik_yerRun_odd (y : Seg) (hy : Seg.isYer y = true) (k : Nat) (rest : List Seg) :
+    havlik (List.replicate (2 * k + 1) y ++ rest)
+      = List.replicate (if weakNext rest then k else k + 1) (Seg.vowelOf y) ++ havlik rest := by
+  rw [havlik_append, yerRun_fold_odd y hy k (!weakNext rest) []]
+  cases h : weakNext rest <;> simp
+
+/-! ### From segments back to strings -/
+
+/-- `ofChar` and `toChar` are inverse on letters. -/
+theorem Seg.toChar_ofChar (c : Char) : (Seg.ofChar c).toChar = c := by
+  unfold Seg.ofChar
+  by_cases h1 : c = 'ъ'
+  · simp [h1, Seg.toChar]
+  · by_cases h2 : c = 'ь'
+    · simp [h2, Seg.toChar]
+    · by_cases h3 : c ∈ fullVowels
+      · simp [h1, h2, h3, Seg.toChar]
+      · simp [h1, h2, h3, Seg.toChar]
+
+/-- Segmentation of a string and rendering back are inverse. -/
+theorem stringOfSegs_segsOfString (s : String) : stringOfSegs (segsOfString s) = s := by
+  unfold segsOfString stringOfSegs
+  rw [List.map_map]
+  have h : (Seg.toChar ∘ Seg.ofChar) = id := funext Seg.toChar_ofChar
+  rw [h, List.map_id, String.ofList_toList]
+
+/-- A segment is canonical when it is exactly what `Seg.ofChar` produces for
+its own letter.  Every segment that comes from a string is canonical, and so
+is every segment of a late form. -/
+def isCanonical (x : Seg) : Prop := Seg.ofChar x.toChar = x
+
+theorem isCanonical_ofChar (c : Char) : isCanonical (Seg.ofChar c) := by
+  unfold isCanonical
+  rw [Seg.toChar_ofChar]
+
+theorem isCanonical_yerHard : isCanonical Seg.yerHard := by unfold isCanonical; decide
+theorem isCanonical_yerSoft : isCanonical Seg.yerSoft := by unfold isCanonical; decide
+theorem isCanonical_full_o : isCanonical (Seg.full 'о') := by unfold isCanonical; decide
+theorem isCanonical_full_e : isCanonical (Seg.full 'е') := by unfold isCanonical; decide
+
+theorem spec_canonical : ∀ (w : List Seg),
+    (∀ x ∈ w, isCanonical x) → ∀ x ∈ spec w, isCanonical x := by
+  intro w
+  induction w with
+  | nil => intro _ x hx; cases hx
+  | cons s rest ih =>
+      intro h x hx
+      cases s with
+      | full c =>
+          simp only [spec, List.mem_cons] at hx
+          rcases hx with rfl | hx
+          · exact h _ (by simp)
+          · exact ih (fun y hy => h y (by simp [hy])) x hx
+      | cons c =>
+          simp only [spec, List.mem_cons] at hx
+          rcases hx with rfl | hx
+          · exact h _ (by simp)
+          · exact ih (fun y hy => h y (by simp [hy])) x hx
+      | yerHard =>
+          cases hw : weakNext rest with
+          | true =>
+              simp [spec, hw] at hx
+              exact ih (fun y hy => h y (by simp [hy])) x hx
+          | false =>
+              simp [spec, hw] at hx
+              rcases hx with rfl | hx
+              · exact isCanonical_full_o
+              · exact ih (fun y hy => h y (by simp [hy])) x hx
+      | yerSoft =>
+          cases hw : weakNext rest with
+          | true =>
+              simp [spec, hw] at hx
+              exact ih (fun y hy => h y (by simp [hy])) x hx
+          | false =>
+              simp [spec, hw] at hx
+              rcases hx with rfl | hx
+              · exact isCanonical_full_e
+              · exact ih (fun y hy => h y (by simp [hy])) x hx
+
+/-- Every segment of a segmented string is canonical. -/
+theorem segsOfString_canonical (s : String) : ∀ x ∈ segsOfString s, isCanonical x := by
+  intro x hx
+  unfold segsOfString at hx
+  simp only [List.mem_map] at hx
+  rcases hx with ⟨c, _, rfl⟩
+  exact isCanonical_ofChar c
+
+/-- A canonical word renders back to itself under `segsOfString ∘ stringOfSegs`. -/
+theorem segsOfString_stringOfSegs_of_canonical (w : List Seg)
+    (h : ∀ x ∈ w, isCanonical x) :
+    segsOfString (stringOfSegs w) = w := by
+  unfold segsOfString stringOfSegs
+  rw [String.toList_ofList, List.map_map]
+  induction w with
+  | nil => rfl
+  | cons a l ih =>
+      simp only [List.map_cons, Function.comp_apply]
+      have ha : Seg.ofChar a.toChar = a := h a (by simp)
+      rw [ha, ih (fun y hy => h y (by simp [hy]))]
+
+/-- The late form of a segmented string consists of canonical segments. -/
+theorem havlik_canonical (w : List Seg) (h : ∀ x ∈ w, isCanonical x) :
+    ∀ x ∈ havlik w, isCanonical x := by
+  rw [havlik_spec]
+  exact spec_canonical w h
+
+/-- **Idempotence at the string level**: running the late layer twice changes
+nothing. -/
+theorem late_late (s : String) : late (late s) = late s := by
+  unfold late
+  rw [segsOfString_stringOfSegs_of_canonical _ (havlik_canonical _ (segsOfString_canonical s)),
+      havlik_idempotent]
+
+/-- On a string without yers the late layer is the identity. -/
+theorem late_of_noYerString (s : String) (h : NoYer (segsOfString s)) : late s = s := by
+  unfold late
+  rw [havlik_of_noYer _ h]
+  exact stringOfSegs_segsOfString s
+
+/-- The late form of a string contains no yer. -/
+theorem late_noYerString (s : String) : NoYer (segsOfString (late s)) := by
+  unfold late
+  rw [segsOfString_stringOfSegs_of_canonical _ (havlik_canonical _ (segsOfString_canonical s))]
+  exact havlik_noYer _
 
 end OldRus

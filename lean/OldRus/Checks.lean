@@ -30,4 +30,27 @@ def checkWords : List (String × String) := [
 -- the late layer emits no yer
 #guard checkWords.all (fun (_, l) => (segsOfString l).all (fun s => !Seg.isYer s))
 
+/-! The same three facts as theorems (checked by `decide`), so that they can be
+cited by name and inspected with `#print axioms`. -/
+
+/-- The model gives the expected late form for every checked word. -/
+theorem checkWords_sound :
+    checkWords.all (fun (w, l) => late w == l) = true := by decide
+
+/-- The late layer is idempotent on the checked words. -/
+theorem checkWords_stable :
+    checkWords.all (fun (_, l) => late l == l) = true := by decide
+
+/-- The late layer emits no yer on the checked words. -/
+theorem checkWords_noYer :
+    checkWords.all (fun (_, l) => (segsOfString l).all (fun s => !Seg.isYer s)) = true := by
+  decide
+
+/-- Named instances of the check table, for citation. -/
+theorem late_volk : late "вълкъ" = "волк" := by decide
+theorem late_den : late "дьнь" = "ден" := by decide
+theorem late_otec : late "отьць" = "отец" := by decide
+theorem late_solnce : late "сълньце" = "солнце" := by decide
+theorem late_zemlja : late "землꙗ" = "землꙗ" := by decide
+
 end OldRus
